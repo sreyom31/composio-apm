@@ -1,0 +1,4 @@
+{
+  "note": "Apps used to stress-test the live agent. None of these may be seeded (enforced by tests/data/targets.test.ts).",
+  "apps": ["outlook", "github", "hubspot", "xero", "linkedin-ads", "savvycal", "dub", "freshsales", "affinity", "notion", "openai"]
+}

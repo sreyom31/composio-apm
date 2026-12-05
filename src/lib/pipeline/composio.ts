@@ -24,7 +24,7 @@ const API = "https://backend.composio.dev/api/v3.1/toolkits";
 /** Stage 2: does Composio run a managed OAuth app for this toolkit? Never throws. */
 export async function checkComposio(app: ResolvedApp, deps: { fetch: typeof fetch; apiKey?: string }): Promise<ComposioResult> {
   if (!deps.apiKey) return { managed: "unknown", note: DIRECTORY_NOTE };
-  const candidates = [...new Set([app.slug.replace(/-/g, ""), app.slug, slugify(app.name).replace(/-/g, "")])];
+  const candidates = [...new Set([app.slug.replace(/-/g, ""), app.slug.replace(/-/g, "_"), app.slug, slugify(app.name).replace(/-/g, "")])];
   for (const slug of candidates) {
     try {
       const res = await deps.fetch(`${API}/${encodeURIComponent(slug)}`, {
