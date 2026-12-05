@@ -15,14 +15,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ runId: s
   let last = Number(req.headers.get("last-event-id") ?? url.searchParams.get("from") ?? 0) || 0;
   const encoder = new TextEncoder();
   const started = Date.now();
+  let cancelled = false;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        while (!req.signal.aborted && Date.now() - started < MAX_STREAM_MS) {
+        while (!cancelled && !req.signal.aborted && Date.now() - started < MAX_STREAM_MS) {
           const events = await store.readEvents(runId, last);
           let finished = false;
           for (const e of events) {
+            if (cancelled) break;
             controller.enqueue(encoder.encode(`id: ${e.seq}\ndata: ${JSON.stringify(e)}\n\n`));
             last = e.seq;
             if (e.type === "done" || e.type === "incomplete") finished = true;
@@ -37,8 +39,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ runId: s
           await new Promise((r) => setTimeout(r, POLL_MS));
         }
       } finally {
-        controller.close();
+        if (!cancelled) controller.close();
       }
+    },
+    cancel() {
+      cancelled = true;
     },
   });
 

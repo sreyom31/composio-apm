@@ -23,9 +23,10 @@ export type ReportViewProps = {
   changeIntent?: ReactNode;
   renderCheckbox?: (step: Step, path: Path) => ReactNode;
   nextStepId?: (path: Path) => string | undefined;
+  draft?: boolean;
 };
 
-export function ReportView({ report, pathId, onPathChange, actions, changeIntent, renderCheckbox, nextStepId }: ReportViewProps) {
+export function ReportView({ report, pathId, onPathChange, actions, changeIntent, renderCheckbox, nextStepId, draft }: ReportViewProps) {
   const paths = useMemo(() => computePaths(report), [report]);
   const recommended = useMemo(() => chooseRoute(report), [report]);
   const [selectedId, setSelectedId] = useState(pathId && paths.some((p) => p.id === pathId) ? pathId : recommended.pathId);
@@ -39,7 +40,7 @@ export function ReportView({ report, pathId, onPathChange, actions, changeIntent
 
   return (
     <article className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6">
-      <Header report={report} actions={path && actions?.({ path })} />
+      <Header report={report} draft={draft} actions={path && actions?.({ path })} />
       <YourRoute route={route} changeIntent={changeIntent} />
       <WhereThisSits report={report} route={route} />
       {managed && <OutgrowPanel report={report} />}
