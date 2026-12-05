@@ -132,6 +132,11 @@ export function pathIdOf(r: ReportVersion, choices: Record<string, string>): str
   return r.options.map((o) => choices[o.id]).join(".");
 }
 
+export function choicesFromPathId(r: ReportVersion, pathId: string): Record<string, string> {
+  const parts = pathId.split(".");
+  return Object.fromEntries(r.options.map((o, i) => [o.id, parts[i]]).filter(([, v]) => v));
+}
+
 export function pathMatches(p: Path, choices: Record<string, string>): boolean {
   return p.combos.some((c) => Object.entries(choices).every(([k, v]) => c[k] === v));
 }
