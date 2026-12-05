@@ -60,6 +60,19 @@ describe("quoteCheck", () => {
   });
 });
 
+describe("linkCheck safety", () => {
+  test("private targets are reported as not ok and never requested", async () => {
+    let called = false;
+    const f = (async () => {
+      called = true;
+      return new Response("", { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await linkCheck(["http://127.0.0.1/admin"], { fetch: f, lookup: async () => [{ address: "93.184.216.34", family: 4 }] });
+    expect(r["http://127.0.0.1/admin"].ok).toBe(false);
+    expect(called).toBe(false);
+  });
+});
+
 describe("linkCheck", () => {
   test("classifies responses and never throws", async () => {
     const f = (async (url: string, init?: RequestInit) => {
@@ -68,7 +81,7 @@ describe("linkCheck", () => {
       if (url.endsWith("/nohead")) return new Response("", { status: init?.method === "HEAD" ? 405 : 200 });
       throw new Error("timeout");
     }) as unknown as typeof fetch;
-    const r = await linkCheck(["https://a.test/ok", "https://a.test/gone", "https://a.test/nohead", "https://a.test/slow"], { fetch: f });
+    const r = await linkCheck(["https://a.test/ok", "https://a.test/gone", "https://a.test/nohead", "https://a.test/slow"], { fetch: f, lookup: async () => [{ address: "93.184.216.34", family: 4 }] });
     expect(r["https://a.test/ok"].ok).toBe(true);
     expect(r["https://a.test/gone"]).toMatchObject({ ok: false, status: 404 });
     expect(r["https://a.test/nohead"].ok).toBe(true);

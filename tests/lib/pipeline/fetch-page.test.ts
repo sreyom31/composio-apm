@@ -5,6 +5,7 @@ import { extractText, fetchPage } from "@/lib/pipeline/fetch-page";
 import { SourceRegistry } from "@/lib/pipeline/registry";
 
 const page = (name: string) => fs.readFileSync(path.join(__dirname, "../../fixtures/pages", name), "utf8");
+const dns = async () => [{ address: "93.184.216.34", family: 4 }];
 const htmlFetch = (html: string, status = 200): typeof fetch =>
   (async () => new Response(html, { status, headers: { "content-type": "text/html" } })) as unknown as typeof fetch;
 
@@ -18,18 +19,18 @@ describe("extractText", () => {
 
 describe("fetchPage", () => {
   test("a JavaScript shell is thin", async () => {
-    const p = await fetchPage("https://example.test/app", { fetch: htmlFetch(page("js-shell.html")) });
+    const p = await fetchPage("https://example.test/app", { fetch: htmlFetch(page("js-shell.html")), lookup: dns });
     expect(p.thin).toBe(true);
   });
 
   test("an article is not thin", async () => {
-    const p = await fetchPage("https://example.test/verify", { fetch: htmlFetch(page("article.html")) });
+    const p = await fetchPage("https://example.test/verify", { fetch: htmlFetch(page("article.html")), lookup: dns });
     expect(p.thin).toBe(false);
     expect(p.status).toBe(200);
   });
 
   test("non-200 is thin and does not throw", async () => {
-    const p = await fetchPage("https://example.test/missing", { fetch: htmlFetch("not found", 404) });
+    const p = await fetchPage("https://example.test/missing", { fetch: htmlFetch("not found", 404), lookup: dns });
     expect(p.status).toBe(404);
     expect(p.thin).toBe(true);
   });
@@ -38,9 +39,31 @@ describe("fetchPage", () => {
     const boom = (async () => {
       throw new Error("ECONNRESET");
     }) as unknown as typeof fetch;
-    const p = await fetchPage("https://example.test/x", { fetch: boom });
+    const p = await fetchPage("https://example.test/x", { fetch: boom, lookup: dns });
     expect(p.thin).toBe(true);
     expect(p.status).toBe(0);
+  });
+});
+
+describe("fetchPage safety and limits", () => {
+  const publicDns = async () => [{ address: "93.184.216.34", family: 4 }];
+  test("refuses private targets without throwing", async () => {
+    const p = await fetchPage("http://169.254.169.254/latest/meta-data", { fetch: htmlFetch(page("article.html")), lookup: publicDns });
+    expect(p.thin).toBe(true);
+    expect(p.status).toBe(0);
+  });
+
+  test("non-text content is never stored", async () => {
+    const pdf = (async () => new Response("%PDF-1.7 " + "x".repeat(2000), { status: 200, headers: { "content-type": "application/pdf" } })) as unknown as typeof fetch;
+    const p = await fetchPage("https://example.test/doc.pdf", { fetch: pdf, lookup: publicDns });
+    expect(p.thin).toBe(true);
+    expect(p.text).toBe("");
+  });
+
+  test("oversized bodies are cut off", async () => {
+    const huge = (async () => new Response("<p>" + "a ".repeat(3_000_000) + "</p>", { status: 200, headers: { "content-type": "text/html" } })) as unknown as typeof fetch;
+    const p = await fetchPage("https://example.test/huge", { fetch: huge, lookup: publicDns });
+    expect(p.text.length).toBeLessThanOrEqual(200_000);
   });
 });
 

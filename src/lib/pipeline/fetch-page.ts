@@ -1,5 +1,6 @@
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
+import { readLimitedText, safeFetch, type Lookup } from "./safe-fetch";
 
 export const THIN_CHARS = 500;
 const MAX_TEXT = 200_000;
@@ -27,16 +28,22 @@ export function extractText(html: string, _url: string): { title: string; text: 
 }
 
 /** Download a page and extract its text. Never throws; thin pages can't be cited. */
-export async function fetchPage(url: string, deps: { fetch: typeof fetch }): Promise<FetchedPage> {
+const TEXT_TYPES = ["text/html", "application/xhtml+xml", "text/plain", "text/markdown"];
+
+export async function fetchPage(url: string, deps: { fetch: typeof fetch; lookup?: Lookup }): Promise<FetchedPage> {
   try {
-    const res = await deps.fetch(url, {
-      headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml,text/plain" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000),
-    });
-    const body = await res.text();
+    const res = await safeFetch(
+      url,
+      { headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml,text/plain" }, signal: AbortSignal.timeout(10_000) },
+      deps,
+    );
     if (!res.ok) return { url, title: "", text: "", thin: true, status: res.status };
-    const type = res.headers.get("content-type") ?? "";
+    const type = (res.headers.get("content-type") ?? "").toLowerCase();
+    if (!TEXT_TYPES.some((t) => type.includes(t))) {
+      await res.body?.cancel().catch(() => undefined);
+      return { url, title: "", text: "", thin: true, status: res.status };
+    }
+    const body = await readLimitedText(res);
     const { title, text } = type.includes("html") ? extractText(body, url) : { title: "", text: squash(body) };
     const capped = text.slice(0, MAX_TEXT);
     return { url, title, text: capped, thin: capped.length < THIN_CHARS, status: res.status };

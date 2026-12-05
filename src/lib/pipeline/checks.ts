@@ -1,5 +1,6 @@
 import type { Claim, LinkResult, ReportDraft, SourceRecord, Unknown } from "@/lib/report/schema";
 import { registrableDomain } from "./normalize";
+import { safeFetch, type Lookup } from "./safe-fetch";
 
 const MIN_QUOTE_WORDS = 5;
 const MIN_PART_WORDS = 3;
@@ -144,12 +145,13 @@ export function quoteCheck(draft: ReportDraft, sources: SourceRecord[]): { draft
   return { draft: out, demoted };
 }
 
-async function checkOne(url: string, f: typeof fetch): Promise<LinkResult> {
+async function checkOne(url: string, deps: { fetch: typeof fetch; lookup?: Lookup }): Promise<LinkResult> {
   const checkedAt = new Date().toISOString();
   try {
-    let res = await f(url, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(5000) });
+    let res = await safeFetch(url, { method: "HEAD", signal: AbortSignal.timeout(5000) }, deps);
     if ([403, 405, 501].includes(res.status)) {
-      res = await f(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(5000) });
+      res = await safeFetch(url, { method: "GET", signal: AbortSignal.timeout(5000) }, deps);
+      await res.body?.cancel().catch(() => undefined);
     }
     return { ok: res.ok, status: res.status, checkedAt };
   } catch {
@@ -158,14 +160,14 @@ async function checkOne(url: string, f: typeof fetch): Promise<LinkResult> {
 }
 
 /** Request every cited URL once (concurrency 5). Never throws. */
-export async function linkCheck(urls: string[], deps: { fetch: typeof fetch }): Promise<Record<string, LinkResult>> {
+export async function linkCheck(urls: string[], deps: { fetch: typeof fetch; lookup?: Lookup }): Promise<Record<string, LinkResult>> {
   const unique = [...new Set(urls)];
   const out: Record<string, LinkResult> = {};
   let i = 0;
   const worker = async () => {
     while (i < unique.length) {
       const url = unique[i++];
-      out[url] = await checkOne(url, deps.fetch);
+      out[url] = await checkOne(url, deps);
     }
   };
   await Promise.all(Array.from({ length: Math.min(5, unique.length) }, worker));
