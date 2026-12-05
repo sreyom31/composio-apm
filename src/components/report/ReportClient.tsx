@@ -35,7 +35,8 @@ export function ReportClient({ report, pathId }: { report: ReportVersion; pathId
       changeIntent={
         <ChangeIntent
           reportId={report.id}
-          domain={report.app.domain}
+          appName={report.app.name}
+          slug={report.app.slug}
           onChoices={(choices) => {
             const p = paths.find((x) => pathMatches(x, choices));
             if (!p) return;

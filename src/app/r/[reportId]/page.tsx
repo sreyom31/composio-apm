@@ -5,6 +5,7 @@ import { ReportClient } from "@/components/report/ReportClient";
 import { choicesFromPathId } from "@/lib/report/derive";
 import { formatDays, formatMinutes, DIFFICULTY_LABEL } from "@/lib/report/format";
 import { loadReport } from "@/lib/report/load";
+import { toClientReport } from "@/lib/report/public";
 import { chooseRoute, selectPath } from "@/lib/report/route";
 
 type Props = { params: Promise<{ reportId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -29,7 +30,7 @@ async function ReportLoader({ params, searchParams }: Props) {
   const { path } = await searchParams;
   const report = await loadReport(reportId);
   if (!report) notFound();
-  return <ReportClient report={report} pathId={typeof path === "string" ? path : undefined} />;
+  return <ReportClient report={toClientReport(report)} pathId={typeof path === "string" ? path : undefined} />;
 }
 
 export default function Page(props: Props) {

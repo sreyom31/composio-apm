@@ -17,6 +17,7 @@ function modelSearch(): SearchFn {
       prompt: `Search the web for: ${q}. Reply with the single most relevant official URL.`,
       tools: { web_search: webSearchTool() },
       toolChoice: { type: "tool", toolName: "web_search" },
+      abortSignal: AbortSignal.timeout(25_000),
     });
     return result.sources.flatMap((s) => (s.sourceType === "url" ? [{ title: s.title ?? s.url, url: s.url }] : []));
   };

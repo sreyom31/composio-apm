@@ -21,7 +21,7 @@ Pick one choice id per option that matches the goal for a public launch. If the 
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const result = await generateText({ model: deps.model, prompt, output: Output.object({ schema: AnswerSchema }) });
+      const result = await generateText({ model: deps.model, prompt, output: Output.object({ schema: AnswerSchema }), abortSignal: AbortSignal.timeout(20_000) });
       const a = AnswerSchema.parse(result.output);
       if (!a.covered) return { notCovered: true };
       const valid = a.choices.every((c) => report.options.find((o) => o.id === c.option)?.choices.some((ch) => ch.id === c.choice));

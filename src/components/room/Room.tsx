@@ -34,6 +34,7 @@ export function Room({ runId }: { runId: string }) {
   const [draft, setDraft] = useState<ReportVersion | null>(null);
   const [ended, setEnded] = useState<{ type: "done" | "incomplete"; reportId?: string } | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const [lost, setLost] = useState(false);
   const seen = useRef(new Set<number>());
   const startedAt = useRef(Date.now());
   const [elapsed, setElapsed] = useState(0);
@@ -52,6 +53,13 @@ export function Room({ runId }: { runId: string }) {
         es.close();
         if (e.type === "done" && reportId) window.location.replace(`/r/${reportId}`);
       }
+    };
+    es.onerror = async () => {
+      // EventSource retries on its own; only give up when the run itself can't be found.
+      if (es.readyState !== 2) return;
+      const res = await fetch(`/api/runs/${runId}/events?from=0`, { method: "GET" }).catch(() => null);
+      if (!res || res.status === 404) setLost(true);
+      res?.body?.cancel().catch(() => undefined);
     };
     const close = () => es.close();
     window.addEventListener("pagehide", close);
@@ -76,7 +84,7 @@ export function Room({ runId }: { runId: string }) {
 
   const retry = async () => {
     setRetrying(true);
-    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: app?.domain ?? "", force: true }) });
+    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ retryOf: runId }) });
     const body = await res.json().catch(() => ({}));
     if (body.runId) window.location.assign(`/investigate/${body.runId}`);
     else setRetrying(false);
@@ -103,7 +111,13 @@ export function Room({ runId }: { runId: string }) {
             );
           })}
         </ol>
-        <p className="mt-2 text-xs text-zinc-500">{ended ? (ended.type === "done" ? "Finished" : "Stopped early") : `${elapsed}s · usually about 3 minutes`}</p>
+        <p className="mt-2 text-xs text-zinc-500">{lost ? "Not found" : ended ? (ended.type === "done" ? "Finished" : "Stopped early") : `${elapsed}s · usually about 3 minutes`}</p>
+        {lost && (
+          <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
+            <p>We couldn&apos;t find this investigation. It may have expired.</p>
+            <Link href="/" className="mt-1 inline-block underline">Start a new one</Link>
+          </div>
+        )}
         {ended?.type === "incomplete" && (
           <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
             <p>The investigation stopped early. We saved what we found.</p>

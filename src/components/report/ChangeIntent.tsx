@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** "Change" on the assumption line: maps a new goal onto the researched paths (spec 6.2, 7.7). */
-export function ChangeIntent({ reportId, domain, onChoices }: { reportId: string; domain: string; onChoices: (choices: Record<string, string>) => void }) {
+export function ChangeIntent({ reportId, appName, slug, onChoices }: { reportId: string; appName: string; slug: string; onChoices: (choices: Record<string, string>) => void }) {
   const [open, setOpen] = useState(false);
   const [intent, setIntent] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "not-covered" | "error">("idle");
@@ -29,7 +29,7 @@ export function ChangeIntent({ reportId, domain, onChoices }: { reportId: string
   };
 
   const reinvestigate = async () => {
-    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: domain, intent, force: true }) });
+    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: appName, slug, intent, force: true }) });
     const body = await res.json().catch(() => ({}));
     if (body.runId) window.location.assign(`/investigate/${body.runId}`);
   };

@@ -24,6 +24,9 @@ export function excerptAround(text: string, quote: string): string {
   return hay.slice(Math.max(0, at - 1500), at + probe.length + 1500);
 }
 
+/** At most this many model checks per run (most important first: requirement conditions, then costs, then steps). */
+export const MAX_CONDITION_CHECKS = 12;
+
 type Slot = { claim: Claim; remove: () => void };
 
 /** Stage 5 (model part): check the conditions on launch-critical claims against their sources. */
@@ -46,6 +49,7 @@ export async function conditionCheck(
     r.rejectionReasons?.forEach((c) => add(c, () => (r.rejectionReasons = r.rejectionReasons?.filter((x) => x !== c))));
   }
 
+  slots.splice(MAX_CONDITION_CHECKS);
   const verdicts: ConditionVerdict[] = [];
   const unknowns: Unknown[] = [];
   let i = 0;
@@ -62,6 +66,7 @@ export async function conditionCheck(
           system: CONDITION_CHECK_PROMPT,
           prompt: `STATEMENT: ${slot.claim.text}\nSTATED CONDITIONS: ${slot.claim.conditions ?? "(none)"}\n\nSOURCE ${src.id} (${src.url}) EXCERPT:\n${excerptAround(src.text, ev.quote)}`,
           output: Output.object({ schema: VerdictSchema }),
+          abortSignal: AbortSignal.timeout(30_000),
         });
         const v = VerdictSchema.parse(result.output);
         verdicts.push({ claimText: slot.claim.text, verdict: v.verdict, correctedConditions: v.correctedConditions ?? undefined });

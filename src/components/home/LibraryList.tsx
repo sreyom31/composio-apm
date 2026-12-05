@@ -18,7 +18,7 @@ export function LibraryList({ targets, status }: { targets: Target[]; status: Re
   const generate = async (t: Target) => {
     setBusy(t.slug);
     setMsg(null);
-    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: t.name }) });
+    const res = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: t.name, slug: t.slug }) });
     const body = await res.json().catch(() => ({}));
     if (body.reportId) window.location.assign(`/r/${body.reportId}`);
     else if (body.runId) window.location.assign(`/investigate/${body.runId}`);

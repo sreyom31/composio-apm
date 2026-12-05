@@ -12,6 +12,7 @@ export function YourRoute({ route, changeIntent }: { route: Route; changeIntent?
             {route.assumption} {changeIntent}
           </p>
         )}
+        {route.caution && <p className="mt-2 text-sm text-amber-900">{route.caution}</p>}
         {route.keyQuestion && (
           <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
             <span className="font-medium">Answer this first:</span> {route.keyQuestion}

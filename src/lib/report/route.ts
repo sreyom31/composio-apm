@@ -1,11 +1,11 @@
-import { computePaths, pathMatches, type Path } from "./derive";
-import type { ReportVersion } from "./schema";
+import { computePaths, labelOf, pathMatches, type Path } from "./derive";
+import type { Claim, ReportVersion } from "./schema";
 
 export const FINISH_LINE =
   "You'll know it works when a second user (a different account or workspace) authorises through your Composio auth config and the action succeeds.";
 
 export type Route = {
-  case: "A" | "A2" | "B" | "no-oauth";
+  case: "A" | "A2" | "B" | "no-oauth" | "unconfirmed";
   pathId: string;
   recommendation: string;
   assumption?: string;
@@ -14,6 +14,8 @@ export type Route = {
   finishLine: string;
   launchNote?: string;
   keyQuestion?: string;
+  /** Set when the route leans on community reports or unverified claims (spec 9). */
+  caution?: string;
 };
 
 export function selectPath(r: ReportVersion, choices?: Record<string, string>): Path {
@@ -26,6 +28,17 @@ export function selectPath(r: ReportVersion, choices?: Record<string, string>): 
 }
 
 const NO_OAUTH = new Set(["api-keys-only", "no-public-api"]);
+
+function cautionFor(r: ReportVersion, path: Path): string | undefined {
+  const claims: Claim[] = [];
+  path.steps.forEach((s) => claims.push(s.why));
+  for (const q of path.requirements) {
+    if (q.condition) claims.push(q.condition);
+    if (q.cost) claims.push(q.cost);
+  }
+  const weak = claims.filter((c) => c.launchCritical && !["tested", "documented"].includes(labelOf(c, r.sources)));
+  return weak.length ? "Parts of this route rest on community reports or unverified estimates, not official docs. Check the labelled steps below." : undefined;
+}
 
 export function chooseRoute(r: ReportVersion, choices?: Record<string, string>): Route {
   const app = r.app.name;
@@ -58,6 +71,18 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     };
   }
 
+  if (r.status.launch === "unconfirmed" && r.status.testing === "unconfirmed") {
+    return {
+      ...base,
+      case: "unconfirmed",
+      recommendation: `We couldn't confirm that ${app} lets outside developers register OAuth apps. Ask before you plan around it.`,
+      nextAction: {
+        title: `Ask ${app}'s developer support: can third-party developers register OAuth apps, which permissions need review, and how long does approval take?`,
+      },
+      caution: cautionFor(r, path),
+    };
+  }
+
   if (r.composio.managed === "yes" && r.composio.coversIntent !== "no") {
     const caveat = r.composio.coversIntent === "unknown" ? " Check that its scopes cover what you need." : "";
     return {
@@ -69,13 +94,20 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     };
   }
 
+  const partner = r.status.launch === "partner-only";
+  const own =
+    r.composio.managed === "yes"
+      ? `Composio has a managed app for ${app}, but it can't do what you need. You need your own.`
+      : r.composio.managed === "no"
+        ? `You need your own ${app} OAuth app; Composio has no managed app for it.`
+        : `We couldn't confirm whether Composio runs a managed app for ${app} (check Composio's managed-auth directory). If it doesn't, you need your own OAuth app.`;
   return {
     ...base,
     case: r.composio.managed === "yes" ? "A2" : "B",
-    recommendation:
-      r.composio.managed === "yes"
-        ? `Composio has a managed app for ${app}, but it can't do what you need. You need your own.`
-        : `You need your own ${app} OAuth app; Composio has no managed app for it.`,
+    caution: cautionFor(r, path),
+    recommendation: partner
+      ? `${own} Public use of ${app}'s API needs partner approval: you can build and test first, but apply to their partner programme early.`
+      : own,
     firstBlocker: path.requirements[0]?.name,
     nextAction: firstYouStep ? { title: firstYouStep.title, url: firstYouStep.url } : { title: "Create an app in the provider's developer portal" },
     launchNote,

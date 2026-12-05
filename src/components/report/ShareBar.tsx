@@ -31,7 +31,7 @@ export function ShareBar({ report, pathId }: { report: ReportVersion; pathId: st
           const res = await fetch("/api/runs", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ input: report.app.domain, intent: report.intent, force: true }),
+            body: JSON.stringify({ input: report.app.name, slug: report.app.slug, intent: report.intent, force: true }),
           });
           const body = await res.json().catch(() => ({}));
           setBusy(false);
