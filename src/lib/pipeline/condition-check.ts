@@ -1,0 +1,83 @@
+import { generateText, Output, type LanguageModel } from "ai";
+import { z } from "zod";
+import type { Claim, ReportDraft, SourceRecord, Unknown } from "@/lib/report/schema";
+import { CONDITION_CHECK_PROMPT } from "./prompts/condition-check";
+
+export type ConditionVerdict = {
+  claimText: string;
+  verdict: "supported" | "conditions-wrong" | "unsupported";
+  correctedConditions?: string;
+};
+
+const VerdictSchema = z.object({
+  verdict: z.enum(["supported", "conditions-wrong", "unsupported"]),
+  correctedConditions: z.string().nullable(),
+});
+
+/** ±1,500 characters of the source around the quote (or its start when not found). */
+export function excerptAround(text: string, quote: string): string {
+  const probe = quote.split(/\.\.\.|…/)[0].trim().toLowerCase().slice(0, 40);
+  const at = probe ? text.toLowerCase().indexOf(probe) : -1;
+  if (at < 0) return text.slice(0, 3000);
+  return text.slice(Math.max(0, at - 1500), at + probe.length + 1500);
+}
+
+type Slot = { claim: Claim; remove: () => void };
+
+/** Stage 5 (model part): check the conditions on launch-critical claims against their sources. */
+export async function conditionCheck(
+  draft: ReportDraft,
+  sources: SourceRecord[],
+  deps: { model: LanguageModel; concurrency?: number },
+): Promise<{ draft: ReportDraft; verdicts: ConditionVerdict[] }> {
+  const out = structuredClone(draft);
+  const slots: Slot[] = [];
+  const add = (claim: Claim | undefined, remove: () => void) => {
+    if (claim?.launchCritical && claim.evidence.some((e) => e.kind === "source")) slots.push({ claim, remove });
+  };
+  const stepSlot = (c: Claim) => add(c, () => (c.evidence = []));
+  out.baseSteps.forEach((s) => stepSlot(s.why));
+  for (const r of out.requirements) {
+    add(r.condition, () => (r.condition = undefined));
+    r.steps.forEach((s) => stepSlot(s.why));
+    add(r.cost, () => (r.cost = undefined));
+    r.rejectionReasons?.forEach((c) => add(c, () => (r.rejectionReasons = r.rejectionReasons?.filter((x) => x !== c))));
+  }
+
+  const verdicts: ConditionVerdict[] = [];
+  const unknowns: Unknown[] = [];
+  let i = 0;
+  const worker = async () => {
+    while (i < slots.length) {
+      const slot = slots[i++];
+      const ev = slot.claim.evidence.find((e) => e.kind === "source");
+      if (!ev || ev.kind !== "source") continue;
+      const src = sources.find((s) => s.id === ev.sourceId);
+      if (!src) continue;
+      try {
+        const result = await generateText({
+          model: deps.model,
+          system: CONDITION_CHECK_PROMPT,
+          prompt: `STATEMENT: ${slot.claim.text}\nSTATED CONDITIONS: ${slot.claim.conditions ?? "(none)"}\n\nSOURCE ${src.id} (${src.url}) EXCERPT:\n${excerptAround(src.text, ev.quote)}`,
+          output: Output.object({ schema: VerdictSchema }),
+        });
+        const v = VerdictSchema.parse(result.output);
+        verdicts.push({ claimText: slot.claim.text, verdict: v.verdict, correctedConditions: v.correctedConditions ?? undefined });
+        if (v.verdict === "conditions-wrong" && v.correctedConditions) slot.claim.conditions = v.correctedConditions;
+        if (v.verdict === "unsupported") {
+          unknowns.push({
+            question: slot.claim.text,
+            why: "The cited source doesn't support this as stated.",
+            howToSettle: "Confirm it with the provider's documentation or developer support.",
+          });
+          slot.remove();
+        }
+      } catch {
+        // A failed check leaves the claim as it is; the quote check already passed.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(deps.concurrency ?? 4, slots.length) }, worker));
+  out.unknowns = [...out.unknowns, ...unknowns];
+  return { draft: out, verdicts };
+}
