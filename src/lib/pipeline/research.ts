@@ -7,6 +7,7 @@ import { generateText, isStepCount, tool, type LanguageModel, type ToolSet } fro
 import { z } from "zod";
 import type { ComposioResult } from "./composio";
 import type { FetchedPage } from "./fetch-page";
+import { registrableDomain } from "./normalize";
 import { RESEARCH_PROMPT } from "./prompts/research";
 import { SourceRegistry } from "./registry";
 import type { ResolvedApp } from "./resolve";
@@ -43,6 +44,21 @@ function userPrompt(input: { app: ResolvedApp; composio: ComposioResult; intent?
   return lines.filter(Boolean).join("\n");
 }
 
+/**
+ * "Official" is decided in code, not by the model: the page must be on the provider's domain, its
+ * developer site's domain, or a domain sharing the provider's brand label (e.g. slack.dev for slack.com).
+ */
+export function isOfficialUrl(url: string, app: ResolvedApp): boolean {
+  try {
+    const d = registrableDomain(new URL(url).hostname);
+    const appD = registrableDomain(app.domain);
+    const devD = app.devSite ? registrableDomain(new URL(app.devSite).hostname) : "";
+    return d === appD || d === devD || d.split(".")[0] === appD.split(".")[0];
+  } catch {
+    return false;
+  }
+}
+
 /** Stage 3: the research loop. Never throws; returns what it has when a budget runs out. */
 export async function runResearch(
   input: { app: ResolvedApp; composio: ComposioResult; intent?: string },
@@ -71,7 +87,7 @@ export async function runResearch(
         }
         fetches++;
         const page = await deps.fetchPage(url);
-        const rec = registry.add(page, kind, postedAt);
+        const rec = registry.add(page, kind === "official" && isOfficialUrl(url, input.app) ? "official" : "community", postedAt);
         if (!rec) {
           deps.onEvent({ type: "warning", message: `Page had no readable text: ${url}` });
           return { error: "page had no readable text (it may need JavaScript); try another page" };

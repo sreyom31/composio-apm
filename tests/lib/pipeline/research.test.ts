@@ -62,6 +62,17 @@ describe("runResearch", () => {
     expect(toolOutput).toMatch(/no readable text/i);
   });
 
+  test("pages off the provider's domain are never labelled official", async () => {
+    const { model } = scriptedModel([
+      [call("fetchPage", { url: "https://developer.xero.com/a", kind: "official" }, "a"), call("fetchPage", { url: "https://someblog.example/xero", kind: "official" }, "b")],
+      [text("ok")],
+    ]);
+    const r = await runResearch({ app, composio }, { model, fetchPage: async (u) => page(u), onEvent: () => {} });
+    const kinds = Object.fromEntries(r.registry.all().map((s) => [s.url, s.kind]));
+    expect(kinds["https://developer.xero.com/a"]).toBe("official");
+    expect(kinds["https://someblog.example/xero"]).toBe("community");
+  });
+
   test("reportFinding emits findings and conflicts", async () => {
     const events: { type: string; message: string }[] = [];
     const { model } = scriptedModel([

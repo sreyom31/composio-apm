@@ -28,6 +28,10 @@ export interface Store {
   getRun(id: string): Promise<RunRecord | null>;
   updateRun(id: string, patch: Partial<RunRecord>): Promise<void>;
   activeRunForSlug(slug: string): Promise<string | null>;
+  /** Claim an app for a new run. Returns null when claimed, or the id of the run that already owns it. */
+  claimSlug(slug: string, runId: string): Promise<string | null>;
+  /** Record that a run is alive without touching its status. */
+  heartbeat(runId: string): Promise<void>;
   appendEvent(runId: string, e: Omit<RunEvent, "seq" | "at">): Promise<RunEvent>;
   readEvents(runId: string, fromSeq: number): Promise<RunEvent[]>;
   saveVersion(v: ReportVersion): Promise<void>;
@@ -42,4 +46,11 @@ export type StoreOptions = { seeded?: () => ReportVersion[] };
 
 export function newest(versions: ReportVersion[]): ReportVersion | null {
   return versions.reduce<ReportVersion | null>((best, v) => (!best || v.createdAt > best.createdAt ? v : best), null);
+}
+
+/** The version shown for an app: newest complete one without a custom goal, else newest complete, else newest. */
+export function canonical(versions: ReportVersion[]): ReportVersion | null {
+  return (
+    newest(versions.filter((v) => v.complete && !v.intent)) ?? newest(versions.filter((v) => v.complete)) ?? newest(versions)
+  );
 }

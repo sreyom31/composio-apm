@@ -78,6 +78,65 @@ describe("runPipeline", () => {
   });
 });
 
+describe("review fixes: run robustness", () => {
+  test("a run cut off after writing saves a quote-checked partial", async () => {
+    const store = createMemoryStore();
+    await newRun(store);
+    const bad = structuredClone(draft);
+    bad.requirements.find((r) => r.id === "restricted-assessment")!.condition!.evidence = [
+      { kind: "source", sourceId: "S2", quote: "assessments are optional for every app we know of" },
+    ];
+    await runPipeline("run1", { input: "gmail" }, {
+      store,
+      stages: stubStages({ write: async () => bad, conditions: () => new Promise(() => {}) }),
+      stageTimeoutsMs: { check: 20 },
+    });
+    const events = await store.readEvents("run1", 0);
+    const last = events[events.length - 1];
+    expect(last.type).toBe("incomplete");
+    const v = await store.getVersion((last.data as { reportId: string }).reportId);
+    expect(v?.requirements.find((r) => r.id === "restricted-assessment")?.condition).toBeUndefined();
+  });
+
+  test("a hung stage times out instead of hanging the run", async () => {
+    const store = createMemoryStore();
+    await newRun(store);
+    await runPipeline("run1", { input: "gmail" }, { store, stages: stubStages({ write: () => new Promise(() => {}) }), stageTimeoutsMs: { write: 20 } });
+    expect((await store.getRun("run1"))?.status).toBe("incomplete");
+  });
+
+  test("raw errors don't reach the saved report", async () => {
+    const store = createMemoryStore();
+    await newRun(store);
+    await runPipeline("run1", { input: "gmail" }, { store, stages: stubStages({ write: async () => { throw new Error("ZodError: secret internal detail at path x"); } }) });
+    const events = await store.readEvents("run1", 0);
+    const v = await store.getVersion((events[events.length - 1].data as { reportId: string }).reportId);
+    expect(JSON.stringify(v)).not.toContain("ZodError");
+    expect(JSON.stringify(events)).not.toContain("secret internal detail");
+  });
+
+  test("an app that can't be found ends without a fake report", async () => {
+    const store = createMemoryStore();
+    await newRun(store);
+    const { AppNotFoundError } = await import("@/lib/pipeline/resolve");
+    await runPipeline("run1", { input: "zzqx" }, { store, stages: stubStages({ resolve: async () => { throw new AppNotFoundError(); } }) });
+    const events = await store.readEvents("run1", 0);
+    const last = events[events.length - 1];
+    expect(last.type).toBe("incomplete");
+    expect(last.message).toContain("Couldn't find a product called that");
+    expect((last.data as { reportId?: string } | undefined)?.reportId).toBeUndefined();
+  });
+
+  test("a slug override keeps the library slug", async () => {
+    const store = createMemoryStore();
+    await newRun(store);
+    await runPipeline("run1", { input: "Google Calendar", slug: "googlecalendar" }, { store, stages: stubStages() });
+    const events = await store.readEvents("run1", 0);
+    const v = await store.getVersion((events[events.length - 1].data as { reportId: string }).reportId);
+    expect(v?.app.slug).toBe("googlecalendar");
+  });
+});
+
 describe("startRun", () => {
   test("dedupes in-flight runs for the same app", async () => {
     const store = createMemoryStore();

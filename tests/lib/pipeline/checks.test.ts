@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { linkCheck, normalizeForMatch, quoteCheck, quoteFound } from "@/lib/pipeline/checks";
+import { linkCheck, normalizeForMatch, quoteCheck, quoteFound, sanitizeDraft } from "@/lib/pipeline/checks";
 import { ReportVersionSchema, type ReportDraft, type SourceRecord } from "@/lib/report/schema";
 import googleJson from "../../fixtures/google.json";
 
@@ -20,8 +20,8 @@ describe("normalizeForMatch / quoteFound", () => {
   });
 
   test("matches an elided quote in order", () => {
-    expect(quoteFound("you must verify ... authorized domains", "To publish, you must verify ownership of your authorized domains.")).toBe(true);
-    expect(quoteFound("authorized domains ... you must verify", "you must verify ownership of your authorized domains")).toBe(false);
+    expect(quoteFound("you must verify ownership ... of your authorized domains", "To publish, you must verify ownership of all of your authorized domains.")).toBe(true);
+    expect(quoteFound("of your authorized domains ... you must verify ownership", "you must verify ownership of your authorized domains")).toBe(false);
   });
 
   test("normalizes apostrophes", () => {
@@ -73,5 +73,54 @@ describe("linkCheck", () => {
     expect(r["https://a.test/gone"]).toMatchObject({ ok: false, status: 404 });
     expect(r["https://a.test/nohead"].ok).toBe(true);
     expect(r["https://a.test/slow"].ok).toBe(false);
+  });
+});
+
+describe("evidence integrity (review fixes)", () => {
+  test("a quote shorter than 5 words never passes", () => {
+    expect(quoteFound("must", "Apps must complete an assessment.")).toBe(false);
+    expect(quoteFound("must complete an", "Apps must complete an assessment.")).toBe(false);
+  });
+
+  test("elisions can't bridge contradicting text", () => {
+    const text = "Apps that are not public do not need it. Verification is required for public apps.";
+    expect(quoteFound("apps ... not ... required", text)).toBe(false);
+  });
+
+  test("elided gaps are capped", () => {
+    const text = "you must verify ownership " + "x ".repeat(400) + "of your authorized domains";
+    expect(quoteFound("you must verify ownership ... of your authorized domains", text)).toBe(false);
+  });
+
+  test("tested evidence written by the model is stripped", () => {
+    const d = structuredClone(baseDraft);
+    d.baseSteps[0].why.evidence = [{ kind: "tested", what: "w", observed: "o", at: "2026-12-06", performedBy: "agent" }];
+    const out = sanitizeDraft(d, { domain: "google.com" }, sources);
+    expect(out.baseSteps[0].why.evidence).toEqual([]);
+  });
+
+  test("a step that loses its evidence is listed in what we couldn't establish", () => {
+    const d = structuredClone(baseDraft);
+    d.baseSteps[0].why.evidence = [{ kind: "source", sourceId: "S1", quote: "this sentence is not on the page at all" }];
+    const { draft: out } = quoteCheck(d, sources);
+    expect(out.unknowns.some((u) => u.question === d.baseSteps[0].why.text)).toBe(true);
+  });
+
+  test("a requirement with a failed condition and no supported steps is removed", () => {
+    const d = structuredClone(baseDraft);
+    const req = d.requirements.find((r) => r.id === "restricted-assessment")!;
+    req.condition!.evidence = [{ kind: "source", sourceId: "S2", quote: "assessments are optional for every single app" }];
+    req.steps.forEach((s) => (s.why.evidence = [{ kind: "source", sourceId: "S2", quote: "no such words appear in this source" }]));
+    const { draft: out } = quoteCheck(d, sources);
+    expect(out.requirements.some((r) => r.id === "restricted-assessment")).toBe(false);
+  });
+
+  test("step links outside the provider and fetched sources are dropped", () => {
+    const d = structuredClone(baseDraft);
+    d.baseSteps[0].url = "https://evil.example/phish";
+    d.baseSteps[1].url = "https://console.cloud.google.com/auth/branding";
+    const out = sanitizeDraft(d, { domain: "google.com" }, sources);
+    expect(out.baseSteps[0].url).toBeUndefined();
+    expect(out.baseSteps[1].url).toBe("https://console.cloud.google.com/auth/branding");
   });
 });

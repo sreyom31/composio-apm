@@ -1,4 +1,9 @@
 import type { Claim, LinkResult, ReportDraft, SourceRecord, Unknown } from "@/lib/report/schema";
+import { registrableDomain } from "./normalize";
+
+const MIN_QUOTE_WORDS = 5;
+const MIN_PART_WORDS = 3;
+const MAX_ELISION_CHARS = 300;
 
 /** Lower-case, straight quotes, single spaces, no markdown symbols. */
 export function normalizeForMatch(s: string): string {
@@ -12,20 +17,62 @@ export function normalizeForMatch(s: string): string {
     .trim();
 }
 
-/** True when the quote appears in the text; "..." or "…" in a quote matches any gap, in order. */
+/**
+ * True when the quote appears in the text. "..." or "…" may skip at most 300 characters, in order.
+ * A quote needs at least 5 words, and each elided part at least 3, so fragments can't be stitched together.
+ */
 export function quoteFound(quote: string, text: string): boolean {
   const hay = normalizeForMatch(text);
   const parts = normalizeForMatch(quote)
     .split(/\s*(?:\.\.\.|…)\s*/)
     .filter(Boolean);
-  if (!parts.length) return false;
-  let from = 0;
-  for (const p of parts) {
-    const at = hay.indexOf(p, from);
-    if (at < 0) return false;
-    from = at + p.length;
+  const words = (p: string) => p.split(" ").filter(Boolean).length;
+  if (!parts.length || parts.reduce((n, p) => n + words(p), 0) < MIN_QUOTE_WORDS) return false;
+  if (parts.length > 1 && parts.some((p) => words(p) < MIN_PART_WORDS)) return false;
+  const search = (i: number, from: number, limit: number): boolean => {
+    if (i === parts.length) return true;
+    let at = hay.indexOf(parts[i], from);
+    while (at >= 0 && at <= limit) {
+      if (search(i + 1, at + parts[i].length, at + parts[i].length + MAX_ELISION_CHARS)) return true;
+      at = hay.indexOf(parts[i], at + 1);
+    }
+    return false;
+  };
+  return search(0, 0, Number.POSITIVE_INFINITY);
+}
+
+/** Every claim in a draft, for passes that touch them all. */
+function eachClaim(d: ReportDraft, fn: (c: Claim) => void) {
+  d.baseSteps.forEach((s) => fn(s.why));
+  for (const r of d.requirements) {
+    r.steps.forEach((s) => fn(s.why));
+    if (r.condition) fn(r.condition);
+    if (r.cost) fn(r.cost);
+    r.rejectionReasons?.forEach(fn);
   }
-  return true;
+}
+
+/**
+ * Code rules the model can't override: models never produce "tested" evidence, and step links
+ * must point at the provider's domain or a page the agent actually fetched.
+ */
+export function sanitizeDraft(draft: ReportDraft, app: { domain: string }, sources: SourceRecord[]): ReportDraft {
+  const out = structuredClone(draft);
+  eachClaim(out, (c) => (c.evidence = c.evidence.filter((e) => e.kind !== "tested")));
+  const allowed = new Set([registrableDomain(app.domain), ...sources.map((s) => hostDomain(s.url))].filter(Boolean));
+  for (const s of [...out.baseSteps, ...out.requirements.flatMap((r) => r.steps)]) {
+    if (s.url && !allowed.has(hostDomain(s.url))) s.url = undefined;
+  }
+  return out;
+}
+
+function hostDomain(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? registrableDomain(u.hostname) : "";
+  } catch {
+    return "";
+  }
 }
 
 export type Demotion = { claimText: string; reason: string };
@@ -67,12 +114,18 @@ export function quoteCheck(draft: ReportDraft, sources: SourceRecord[]): { draft
       howToSettle: "Confirm it in the provider's documentation or ask their developer support.",
     });
 
-  for (const s of out.baseSteps) check(s.why);
+  const checkStep = (c: Claim) => {
+    if (check(c)) toUnknown(c);
+  };
+  for (const s of out.baseSteps) checkStep(s.why);
+  const dropped = new Set<string>();
   for (const r of out.requirements) {
-    for (const s of r.steps) check(s.why);
+    for (const s of r.steps) checkStep(s.why);
     if (r.condition && check(r.condition)) {
       toUnknown(r.condition);
       r.condition = undefined;
+      // Nothing left supports this requirement: don't let it drive blockers or waiting time.
+      if (r.steps.every((s) => s.why.evidence.length === 0)) dropped.add(r.id);
     }
     if (r.cost && check(r.cost)) {
       toUnknown(r.cost);
@@ -86,6 +139,7 @@ export function quoteCheck(draft: ReportDraft, sources: SourceRecord[]): { draft
       });
     }
   }
+  out.requirements = out.requirements.filter((r) => !dropped.has(r.id));
   out.unknowns = [...out.unknowns, ...unknowns];
   return { draft: out, demoted };
 }

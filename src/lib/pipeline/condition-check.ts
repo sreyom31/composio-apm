@@ -1,6 +1,7 @@
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
 import type { Claim, ReportDraft, SourceRecord, Unknown } from "@/lib/report/schema";
+import { normalizeForMatch } from "./checks";
 import { CONDITION_CHECK_PROMPT } from "./prompts/condition-check";
 
 export type ConditionVerdict = {
@@ -14,12 +15,13 @@ const VerdictSchema = z.object({
   correctedConditions: z.string().nullable(),
 });
 
-/** ±1,500 characters of the source around the quote (or its start when not found). */
+/** ±1,500 characters of the (normalised) source around the quote, or its start when not found. */
 export function excerptAround(text: string, quote: string): string {
-  const probe = quote.split(/\.\.\.|…/)[0].trim().toLowerCase().slice(0, 40);
-  const at = probe ? text.toLowerCase().indexOf(probe) : -1;
-  if (at < 0) return text.slice(0, 3000);
-  return text.slice(Math.max(0, at - 1500), at + probe.length + 1500);
+  const hay = normalizeForMatch(text);
+  const probe = normalizeForMatch(quote.split(/\.\.\.|…/)[0]).slice(0, 60);
+  const at = probe ? hay.indexOf(probe) : -1;
+  if (at < 0) return hay.slice(0, 3000);
+  return hay.slice(Math.max(0, at - 1500), at + probe.length + 1500);
 }
 
 type Slot = { claim: Claim; remove: () => void };

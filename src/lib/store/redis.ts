@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import type { ReportVersion } from "@/lib/report/schema";
-import { newest, type RunEvent, type RunRecord, type Store, type StoreOptions } from "./types";
+import { canonical, type RunEvent, type RunRecord, type Store, type StoreOptions } from "./types";
 
 const ACTIVE_TTL_S = 600;
 
@@ -10,10 +10,24 @@ export function createRedisStore(redis: Redis, opts: StoreOptions = {}): Store {
   return {
     async createRun(r) {
       await redis.set(`run:${r.id}`, r);
-      await redis.set(`slug:${r.slug}:active`, r.id, { ex: ACTIVE_TTL_S });
     },
     async getRun(id) {
-      return (await redis.get<RunRecord>(`run:${id}`)) ?? null;
+      const r = await redis.get<RunRecord>(`run:${id}`);
+      if (!r) return null;
+      const hb = await redis.get<string>(`run:${id}:hb`);
+      return hb && hb > r.heartbeatAt ? { ...r, heartbeatAt: hb } : r;
+    },
+    async claimSlug(slug, runId) {
+      const key = `slug:${slug}:active`;
+      if (await redis.set(key, runId, { nx: true, ex: ACTIVE_TTL_S })) return null;
+      const owner = await redis.get<string>(key);
+      const ownerRun = owner ? await redis.get<RunRecord>(`run:${owner}`) : null;
+      if (owner && owner !== runId && (!ownerRun || ownerRun.status === "running")) return owner;
+      await redis.set(key, runId, { ex: ACTIVE_TTL_S });
+      return null;
+    },
+    async heartbeat(runId) {
+      await redis.set(`run:${runId}:hb`, new Date().toISOString(), { ex: 86_400 });
     },
     async updateRun(id, patch) {
       const r = await redis.get<RunRecord>(`run:${id}`);
@@ -28,15 +42,16 @@ export function createRedisStore(redis: Redis, opts: StoreOptions = {}): Store {
       const r = await redis.get<RunRecord>(`run:${id}`);
       return r?.status === "running" ? id : null;
     },
+    // One atomic RPUSH per event; the sequence number is the event's position in the list,
+    // so readers resuming from any offset never skip or repeat an event.
     async appendEvent(runId, e) {
-      const seq = await redis.incr(`run:${runId}:seq`);
-      const ev: RunEvent = { ...e, seq, at: new Date().toISOString() };
-      await redis.rpush(`run:${runId}:events`, ev);
-      return ev;
+      const body = { ...e, at: new Date().toISOString() };
+      const length = await redis.rpush(`run:${runId}:events`, body);
+      return { ...body, seq: length };
     },
     async readEvents(runId, fromSeq) {
-      const list = await redis.lrange<RunEvent>(`run:${runId}:events`, fromSeq, -1);
-      return list.filter((e) => e.seq > fromSeq).sort((a, b) => a.seq - b.seq);
+      const list = await redis.lrange<Omit<RunEvent, "seq">>(`run:${runId}:events`, fromSeq, -1);
+      return list.map((e, i) => ({ ...e, seq: fromSeq + i + 1 }));
     },
     async saveVersion(v) {
       await redis.set(`version:${v.id}`, v);
@@ -47,9 +62,9 @@ export function createRedisStore(redis: Redis, opts: StoreOptions = {}): Store {
       return (await redis.get<ReportVersion>(`version:${id}`)) ?? seeded().find((v) => v.id === id) ?? null;
     },
     async latestForSlug(slug) {
-      const ids = await redis.zrange<string[]>(`slug:${slug}:versions`, 0, 0, { rev: true });
-      const stored = ids[0] ? await redis.get<ReportVersion>(`version:${ids[0]}`) : null;
-      return newest([...(stored ? [stored] : []), ...seeded().filter((v) => v.app.slug === slug)]);
+      const ids = await redis.zrange<string[]>(`slug:${slug}:versions`, 0, 19, { rev: true });
+      const stored = (await Promise.all(ids.map((id) => redis.get<ReportVersion>(`version:${id}`)))).filter((x): x is ReportVersion => Boolean(x));
+      return canonical([...stored, ...seeded().filter((v) => v.app.slug === slug)]);
     },
     async listSlugsWithVersions() {
       const stored = await redis.smembers("slugs");
