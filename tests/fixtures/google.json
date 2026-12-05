@@ -1,0 +1,170 @@
+{
+  "id": "fixture-google",
+  "createdAt": "2026-12-06T10:00:00.000Z",
+  "complete": true,
+  "seeded": false,
+  "app": { "name": "Google (Gmail)", "slug": "gmail", "domain": "google.com", "devSite": "https://console.cloud.google.com" },
+  "assumedIntent": "Read and send email on behalf of your users",
+  "status": { "testing": "self-serve", "launch": "requires-review" },
+  "composio": {
+    "managed": "yes",
+    "toolkitSlug": "gmail",
+    "coversIntent": "yes",
+    "outgrowReasons": [
+      { "reason": "Your app name on the consent screen", "relevant": true, "note": "Users see Composio's app when they connect." },
+      { "reason": "Shared provider rate limits", "relevant": true },
+      { "reason": "Custom scopes", "relevant": false },
+      { "reason": "Faster polling triggers", "relevant": false },
+      { "reason": "Custom instances", "relevant": false }
+    ]
+  },
+  "options": [
+    {
+      "id": "audience",
+      "type": "audience",
+      "label": "Who will use it",
+      "choices": [
+        { "id": "testing", "label": "Testing (up to 100 test users)" },
+        { "id": "public", "label": "Public" }
+      ]
+    },
+    {
+      "id": "capability",
+      "type": "capability",
+      "label": "What you need",
+      "choices": [
+        { "id": "sign-in", "label": "Sign-in only", "scopes": ["openid", "email", "profile"] },
+        { "id": "send-email", "label": "Send email", "scopes": ["https://www.googleapis.com/auth/gmail.send"] },
+        { "id": "read-inbox", "label": "Read the inbox", "scopes": ["https://www.googleapis.com/auth/gmail.readonly"] }
+      ]
+    }
+  ],
+  "defaultChoices": { "audience": "public", "capability": "read-inbox" },
+  "baseSteps": [
+    {
+      "id": "create-project",
+      "title": "Create a Google Cloud project",
+      "why": { "text": "OAuth clients belong to a Cloud project.", "launchCritical": false, "evidence": [{ "kind": "source", "sourceId": "S1", "quote": "OAuth clients are created inside a Google Cloud project" }] },
+      "lane": "you",
+      "humanReason": "Needs your Google sign-in and acceptance of the Cloud terms.",
+      "url": "https://console.cloud.google.com/projectcreate",
+      "whatYoullSee": "A form asking for a project name.",
+      "handsOnMinutes": { "min": 2, "max": 5 }
+    },
+    {
+      "id": "consent-screen",
+      "title": "Configure the OAuth consent screen",
+      "why": { "text": "Users see this screen when they connect.", "launchCritical": false, "evidence": [{ "kind": "source", "sourceId": "S1", "quote": "configure the OAuth consent screen before creating credentials" }] },
+      "lane": "agent",
+      "url": "https://console.cloud.google.com/auth/branding",
+      "whatYoullSee": "App name, support email, logo and authorised domains.",
+      "handsOnMinutes": { "min": 5, "max": 15 }
+    },
+    {
+      "id": "create-client",
+      "title": "Create an OAuth client and add Composio's redirect URI",
+      "why": { "text": "This produces the client ID and secret Composio needs.", "launchCritical": false, "evidence": [{ "kind": "source", "sourceId": "S1", "quote": "create an OAuth client ID of type web application" }] },
+      "lane": "agent",
+      "url": "https://console.cloud.google.com/auth/clients",
+      "handsOnMinutes": { "min": 5, "max": 10 }
+    },
+    {
+      "id": "connect-test-user",
+      "title": "Paste the credentials into a Composio auth config and connect a test user",
+      "why": { "text": "Proves a second user can authorise and the action works.", "launchCritical": false, "evidence": [] },
+      "lane": "you",
+      "humanReason": "Needs a second Google account to sign in.",
+      "handsOnMinutes": { "min": 5, "max": 10 }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "brand-verification",
+      "name": "Brand verification",
+      "trigger": { "audience": ["public"] },
+      "steps": [
+        {
+          "id": "verify-domain",
+          "title": "Verify your domain in Google Search Console",
+          "why": { "text": "Google checks that you own the domains on your consent screen.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "you must verify ownership of your authorized domains" }] },
+          "lane": "you",
+          "humanReason": "Needs DNS access for your domain.",
+          "url": "https://search.google.com/search-console",
+          "handsOnMinutes": { "min": 10, "max": 30 },
+          "waitDays": { "min": 0, "max": 1 }
+        },
+        {
+          "id": "submit-brand",
+          "title": "Submit the consent screen for brand verification",
+          "why": { "text": "Public apps showing a name and logo need brand verification.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "brand verification typically takes 2-3 business days" }] },
+          "lane": "you",
+          "humanReason": "Submission is tied to your account.",
+          "handsOnMinutes": { "min": 10, "max": 20 },
+          "waitDays": { "min": 2, "max": 3 },
+          "dependsOn": ["verify-domain"]
+        }
+      ]
+    },
+    {
+      "id": "sensitive-scope-review",
+      "name": "Sensitive scope verification",
+      "trigger": { "audience": ["public"], "capability": ["send-email", "read-inbox"] },
+      "steps": [
+        {
+          "id": "justify-scopes",
+          "title": "Write scope justifications and record a demo video",
+          "why": { "text": "Reviewers ask why each scope is needed and want to see it used.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "provide a video demonstrating how your app uses the requested scopes" }] },
+          "lane": "you",
+          "humanReason": "The video must show your real app.",
+          "handsOnMinutes": { "min": 60, "max": 180 },
+          "waitDays": { "min": 3, "max": 21 }
+        }
+      ],
+      "rejectionReasons": [
+        { "text": "Homepage doesn't link to the privacy policy.", "launchCritical": false, "evidence": [{ "kind": "source", "sourceId": "S3", "quote": "rejected because the homepage did not link to the privacy policy" }] }
+      ]
+    },
+    {
+      "id": "restricted-assessment",
+      "name": "Restricted scope security assessment",
+      "trigger": { "audience": ["public"], "capability": ["read-inbox"] },
+      "condition": {
+        "text": "Reading the inbox is a restricted scope; a security assessment applies.",
+        "conditions": "if restricted data is accessed from or through your servers",
+        "launchCritical": true,
+        "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "apps that access restricted scope data from or through a server must complete a security assessment" }]
+      },
+      "steps": [
+        {
+          "id": "casa",
+          "title": "Complete the CASA security assessment",
+          "why": { "text": "Required annually for restricted scopes accessed through servers.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "must complete a security assessment" }] },
+          "lane": "you",
+          "humanReason": "An assessor reviews your infrastructure; may cost money.",
+          "handsOnMinutes": { "min": 120, "max": 480 },
+          "waitDays": { "min": 14, "max": 42 },
+          "dependsOn": ["justify-scopes"]
+        }
+      ],
+      "cost": { "text": "The assessment can carry a fee depending on the assessor.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S3", "quote": "our assessment fee was paid to the lab" }] }
+    }
+  ],
+  "registrationSheet": [
+    { "field": "App name", "value": "Your product name" },
+    { "field": "User support email", "value": "support@yourdomain.com", "note": "Replace with your address." },
+    { "field": "Authorised redirect URI", "value": "Copy from your Composio auth config page" },
+    { "field": "Scopes", "value": "https://www.googleapis.com/auth/gmail.readonly", "note": "Needed to read messages your agent summarises." }
+  ],
+  "artifacts": [
+    { "kind": "review-kit", "title": "Demo video script", "content": "1. Sign in.\n2. Connect Gmail.\n3. Show the agent reading one email." }
+  ],
+  "unknowns": [
+    { "question": "Exact current CASA fee", "why": "Fees vary by assessor and weren't published.", "howToSettle": "Ask an authorised assessor for a quote." }
+  ],
+  "sources": [
+    { "id": "S1", "url": "https://developers.google.com/identity/protocols/oauth2", "kind": "official", "fetchedAt": "2026-12-06T10:00:00.000Z", "text": "OAuth clients are created inside a Google Cloud project. You need to configure the OAuth consent screen before creating credentials. Then create an OAuth client ID of type web application." },
+    { "id": "S2", "url": "https://support.google.com/cloud/answer/13463073", "kind": "official", "fetchedAt": "2026-12-06T10:00:00.000Z", "text": "To publish, you must verify ownership of your authorized domains. Brand verification typically takes 2-3 business days. For sensitive scopes, provide a video demonstrating how your app uses the requested scopes. Apps that access restricted scope data from or through a server must complete a security assessment." },
+    { "id": "S3", "url": "https://www.reddit.com/r/googlecloud/comments/example", "kind": "community", "fetchedAt": "2026-12-06T10:00:00.000Z", "postedAt": "2026-08-01", "text": "We were rejected because the homepage did not link to the privacy policy. Second time round it passed. Our assessment fee was paid to the lab." }
+  ],
+  "confidence": "medium"
+}

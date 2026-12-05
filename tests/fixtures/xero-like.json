@@ -1,0 +1,82 @@
+{
+  "id": "fixture-xero",
+  "createdAt": "2026-12-06T10:00:00.000Z",
+  "complete": true,
+  "seeded": false,
+  "app": { "name": "Xero", "slug": "xero", "domain": "xero.com", "devSite": "https://developer.xero.com" },
+  "intent": "Read invoices and draft payment reminders",
+  "status": { "testing": "self-serve", "launch": "requires-review" },
+  "composio": { "managed": "no", "toolkitSlug": "xero", "coversIntent": "no" },
+  "options": [
+    {
+      "id": "audience",
+      "type": "audience",
+      "label": "Who will use it",
+      "choices": [
+        { "id": "testing", "label": "Testing" },
+        { "id": "public", "label": "Customers" }
+      ]
+    },
+    {
+      "id": "scale",
+      "type": "scale",
+      "label": "How many organisations connect",
+      "choices": [
+        { "id": "few", "label": "Up to 5 organisations" },
+        { "id": "many", "label": "More than 5 organisations" }
+      ]
+    }
+  ],
+  "defaultChoices": { "audience": "public", "scale": "few" },
+  "keyQuestion": "How many customer organisations will connect? Your developer plan limits this.",
+  "baseSteps": [
+    {
+      "id": "create-app",
+      "title": "Create an app in the Xero developer portal",
+      "why": { "text": "Gives you a client ID and secret.", "launchCritical": false, "evidence": [{ "kind": "source", "sourceId": "S1", "quote": "create a new app to get your client id" }] },
+      "lane": "you",
+      "humanReason": "Needs your Xero sign-in.",
+      "url": "https://developer.xero.com/app/manage",
+      "handsOnMinutes": { "min": 5, "max": 15 }
+    },
+    {
+      "id": "connect-test-org",
+      "title": "Connect a second Xero organisation through Composio",
+      "why": { "text": "Proves the connection works for someone else.", "launchCritical": false, "evidence": [] },
+      "lane": "you",
+      "humanReason": "Needs access to a second organisation.",
+      "handsOnMinutes": { "min": 5, "max": 10 }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "paid-plan",
+      "name": "Paid developer plan",
+      "trigger": { "scale": ["many"] },
+      "steps": [
+        {
+          "id": "upgrade-plan",
+          "title": "Upgrade your developer plan",
+          "why": { "text": "Connection limits depend on the plan.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "the starter tier allows up to 5 connections" }] },
+          "lane": "you",
+          "humanReason": "Requires payment.",
+          "handsOnMinutes": { "min": 5, "max": 10 }
+        }
+      ],
+      "cost": { "text": "Higher tiers are paid monthly.", "launchCritical": true, "evidence": [{ "kind": "source", "sourceId": "S2", "quote": "higher tiers are billed monthly" }] }
+    }
+  ],
+  "registrationSheet": [
+    { "field": "App name", "value": "Your product name" },
+    { "field": "Redirect URI", "value": "Copy from your Composio auth config page" }
+  ],
+  "artifacts": [],
+  "unknowns": [
+    { "question": "How long certification takes", "why": "No official timeline found.", "howToSettle": "Ask Xero's partner team." }
+  ],
+  "sources": [
+    { "id": "S1", "url": "https://developer.xero.com/documentation/getting-started", "kind": "official", "fetchedAt": "2026-12-06T10:00:00.000Z", "text": "Create a new app to get your client ID and secret." },
+    { "id": "S2", "url": "https://developer.xero.com/pricing", "kind": "official", "fetchedAt": "2026-12-06T10:00:00.000Z", "text": "The Starter tier allows up to 5 connections. Higher tiers are billed monthly." }
+  ],
+  "confidence": "medium"
+}
