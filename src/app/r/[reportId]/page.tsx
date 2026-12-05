@@ -1,17 +1,38 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ReportView } from "@/components/report/ReportView";
+import { ReportClient } from "@/components/report/ReportClient";
+import { choicesFromPathId } from "@/lib/report/derive";
+import { formatDays, formatMinutes, DIFFICULTY_LABEL } from "@/lib/report/format";
 import { loadReport } from "@/lib/report/load";
+import { chooseRoute, selectPath } from "@/lib/report/route";
 
-async function ReportLoader({ params, searchParams }: PageProps<"/r/[reportId]">) {
+type Props = { params: Promise<{ reportId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { reportId } = await params;
+  const { path } = await searchParams;
+  const report = await loadReport(reportId);
+  if (!report) return { title: "Report not found" };
+  const choices = typeof path === "string" ? choicesFromPathId(report, path) : undefined;
+  const p = selectPath(report, choices);
+  const route = chooseRoute(report, p.combos[0]);
+  const wait = formatDays(p.wait);
+  return {
+    title: `${report.app.name} OAuth setup: ${DIFFICULTY_LABEL[p.difficulty]} — ${formatMinutes(p.handsOn)} hands-on, ${wait === "none" ? "no wait for approval" : `${wait} waiting`}`,
+    description: route.recommendation,
+  };
+}
+
+async function ReportLoader({ params, searchParams }: Props) {
   const { reportId } = await params;
   const { path } = await searchParams;
   const report = await loadReport(reportId);
   if (!report) notFound();
-  return <ReportView report={report} pathId={typeof path === "string" ? path : undefined} />;
+  return <ReportClient report={report} pathId={typeof path === "string" ? path : undefined} />;
 }
 
-export default function Page(props: PageProps<"/r/[reportId]">) {
+export default function Page(props: Props) {
   return (
     <Suspense fallback={<p className="mx-auto max-w-5xl px-6 py-12 text-sm text-zinc-500">Loading report…</p>}>
       <ReportLoader {...props} />

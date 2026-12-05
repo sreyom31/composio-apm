@@ -9,7 +9,7 @@ const FIXTURES: Record<string, string> = { "fixture-google": "google.json", "fix
 /** A stored report version; in development, also the test fixtures (for the design mock). */
 export async function loadReport(id: string): Promise<ReportVersion | null> {
   if (process.env.NODE_ENV !== "production" && FIXTURES[id]) {
-    const file = path.join(process.cwd(), "tests", "fixtures", FIXTURES[id]);
+    const file = path.join(/* turbopackIgnore: true */ process.cwd(), "tests", "fixtures", FIXTURES[id]);
     return ReportVersionSchema.parse(JSON.parse(fs.readFileSync(file, "utf8")));
   }
   return getStore().getVersion(id);

@@ -5,7 +5,7 @@ import { ReportVersionSchema, type ReportVersion } from "@/lib/report/schema";
 let cache: ReportVersion[] | null = null;
 
 /** Seeded guides committed under data/seeded (read once per process). */
-export function loadSeeded(dir = path.join(process.cwd(), "data", "seeded")): ReportVersion[] {
+export function loadSeeded(dir = path.join(/* turbopackIgnore: true */ process.cwd(), "data", "seeded")): ReportVersion[] {
   if (cache) return cache;
   if (!fs.existsSync(dir)) return (cache = []);
   cache = fs
