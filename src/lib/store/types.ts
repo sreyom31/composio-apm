@@ -1,0 +1,45 @@
+import type { ReportVersion } from "@/lib/report/schema";
+
+export type RunStatus = "running" | "done" | "incomplete";
+
+export type RunRecord = {
+  id: string;
+  slug: string;
+  input: string;
+  intent?: string;
+  status: RunStatus;
+  startedAt: string;
+  heartbeatAt: string;
+  reportId?: string;
+};
+
+export type RunEventType = "stage" | "finding" | "source" | "warning" | "draft" | "done" | "incomplete";
+
+export type RunEvent = {
+  seq: number;
+  at: string;
+  type: RunEventType;
+  message: string;
+  data?: unknown;
+};
+
+export interface Store {
+  createRun(r: RunRecord): Promise<void>;
+  getRun(id: string): Promise<RunRecord | null>;
+  updateRun(id: string, patch: Partial<RunRecord>): Promise<void>;
+  activeRunForSlug(slug: string): Promise<string | null>;
+  appendEvent(runId: string, e: Omit<RunEvent, "seq" | "at">): Promise<RunEvent>;
+  readEvents(runId: string, fromSeq: number): Promise<RunEvent[]>;
+  saveVersion(v: ReportVersion): Promise<void>;
+  getVersion(id: string): Promise<ReportVersion | null>;
+  latestForSlug(slug: string): Promise<ReportVersion | null>;
+  listSlugsWithVersions(): Promise<string[]>;
+  putStage(runId: string, stage: string, value: unknown): Promise<void>;
+  getStage<T>(runId: string, stage: string): Promise<T | null>;
+}
+
+export type StoreOptions = { seeded?: () => ReportVersion[] };
+
+export function newest(versions: ReportVersion[]): ReportVersion | null {
+  return versions.reduce<ReportVersion | null>((best, v) => (!best || v.createdAt > best.createdAt ? v : best), null);
+}
