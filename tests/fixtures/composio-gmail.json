@@ -1,0 +1,29 @@
+{
+  "slug": "gmail",
+  "name": "Gmail",
+  "type": "native",
+  "toolkit_type": "api",
+  "enabled": true,
+  "composio_managed_auth_schemes": ["OAUTH2"],
+  "composio_managed_auth": [
+    { "managed_app_id": "app_1", "is_default": true, "mode": "OAUTH2", "scopes": { "available": ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.send"] } }
+  ],
+  "is_local_toolkit": false,
+  "auth_config_details": [
+    { "mode": "OAUTH2", "name": "Gmail OAuth", "required_scopes": ["openid"], "all_scopes": null, "fields": {}, "auth_hint_url": null, "is_connection_revoke_supported": true }
+  ],
+  "docs_url": "https://docs.composio.dev/toolkits/gmail",
+  "meta": {
+    "created_at": "2024-01-01",
+    "updated_at": "2026-11-01",
+    "description": "Gmail is Google's email service.",
+    "logo": "https://logos.composio.dev/gmail.png",
+    "app_url": "https://mail.google.com",
+    "categories": [{ "name": "Email", "slug": "email" }],
+    "triggers_count": 2,
+    "tools_count": 40,
+    "version": "1",
+    "available_versions": ["1"]
+  },
+  "deprecated": {}
+}
