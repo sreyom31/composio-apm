@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import type { Path } from "@/lib/report/derive";
+import { formatDays, formatMinutes } from "@/lib/report/format";
+import type { SourceRecord, Step } from "@/lib/report/schema";
+import { DifficultyPill, Section } from "./ui";
+import { StepItem } from "./StepItem";
+
+function Tile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-zinc-50 p-3">
+      <p className="text-xs text-zinc-500">{label}</p>
+      <p className="mt-0.5 text-base font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function Timeline({ steps }: { steps: Step[] }) {
+  const waits = steps.filter((s) => s.waitDays && s.waitDays !== "unknown" && s.waitDays.max > 0);
+  if (!waits.length) return null;
+  const total = waits.reduce((n, s) => n + (s.waitDays as { max: number }).max, 0);
+  const first = waits[0];
+  return (
+    <div className="mt-4">
+      <p className="mb-1.5 text-xs text-zinc-500">Waiting on the provider, in order</p>
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-zinc-100">
+        {waits.map((s, i) => {
+          const max = (s.waitDays as { max: number }).max;
+          return (
+            <div
+              key={s.id}
+              title={`${s.title}: ${formatDays(s.waitDays!)}`}
+              style={{ width: `${Math.max(4, (max / total) * 100)}%` }}
+              className={i % 2 ? "bg-amber-300" : "bg-amber-500"}
+            />
+          );
+        })}
+      </div>
+      <ol className="mt-2 grid gap-1 text-xs text-zinc-700 sm:grid-cols-2">
+        {waits.map((s, i) => (
+          <li key={s.id} className="flex items-center gap-2">
+            <span className={`inline-block size-2 shrink-0 rounded-full ${i % 2 ? "bg-amber-300" : "bg-amber-500"}`} />
+            <span className="truncate">{s.title}</span>
+            <span className="ml-auto shrink-0 text-zinc-500">{formatDays(s.waitDays!)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1.5 text-xs text-zinc-600">Start first: {first.title}. Everything after it waits on it.</p>
+    </div>
+  );
+}
+
+export function PathDetail({
+  path,
+  sources,
+  renderCheckbox,
+  nextStepId,
+}: {
+  path: Path;
+  sources: SourceRecord[];
+  renderCheckbox?: (step: Step) => ReactNode;
+  nextStepId?: string;
+}) {
+  const hasCost = path.requirements.some((r) => r.cost);
+  return (
+    <Section id="detail" title={`Steps for: ${path.label}`}>
+      <div className="mb-1 flex items-center gap-2 text-sm text-zinc-600">
+        <DifficultyPill d={path.difficulty} />
+        <span>
+          {path.steps.filter((s) => s.lane === "agent").length} steps an agent can do, {path.steps.filter((s) => s.lane === "you").length} you take over
+        </span>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Tile label="Your hands-on time" value={formatMinutes(path.handsOn)} />
+        <Tile label="Waiting on the provider" value={formatDays(path.wait)} />
+        <Tile label="Cost" value={hasCost ? "Fees may apply" : "No fees found"} />
+        <Tile label="Things that block you" value={String(path.blockers.length)} />
+      </div>
+      <Timeline steps={path.steps} />
+      <ol className="mt-4 grid gap-2">
+        {path.steps.map((s, i) => (
+          <StepItem key={s.id} step={s} index={i} sources={sources} checkbox={renderCheckbox?.(s)} isNext={s.id === nextStepId} />
+        ))}
+      </ol>
+    </Section>
+  );
+}

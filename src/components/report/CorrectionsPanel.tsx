@@ -1,0 +1,22 @@
+import type { Correction } from "@/lib/report/schema";
+import { Section } from "./ui";
+
+export function CorrectionsPanel({ corrections }: { corrections: Correction[] }) {
+  return (
+    <Section id="corrections" title="What we verified and corrected">
+      <p className="mb-2 text-sm text-zinc-600">We checked this guide by hand. Where the agent was wrong, here is what we found and changed.</p>
+      <ul className="grid gap-2">
+        {corrections.map((c, i) => (
+          <li key={i} className="rounded-lg border border-violet-200 bg-violet-50/40 p-3 text-sm">
+            <p><span className="text-zinc-500">The agent said:</span> {c.agentSaid}</p>
+            <p><span className="text-zinc-500">We found:</span> {c.foundInstead}</p>
+            <p className="text-zinc-500">
+              Basis: {c.basis.kind === "tested" ? `tested ${c.basis.at.slice(0, 10)} — ${c.basis.observed}` : `source ${c.basis.sourceId}: “${c.basis.quote}”`}
+            </p>
+            <p><span className="text-zinc-500">Change:</span> {c.change}</p>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
