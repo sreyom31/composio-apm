@@ -11,6 +11,16 @@ const google = ReportVersionSchema.parse(googleJson);
 const xero = ReportVersionSchema.parse(xeroJson);
 
 describe("ReportView", () => {
+  test("links back to the home page, where the library and other guides are", () => {
+    render(<ReportView report={google} />);
+    expect(screen.getByRole("link", { name: "← All guides" })).toHaveAttribute("href", "/");
+  });
+
+  test("a draft inside the live investigation has no second back link (the sidebar has one)", () => {
+    render(<ReportView report={google} draft />);
+    expect(screen.queryByRole("link", { name: "← All guides" })).not.toBeInTheDocument();
+  });
+
   test("shows sections in reading order", () => {
     render(<ReportView report={google} />);
     const order = ["Your route", "Your own Google (Gmail) app", "Steps", "What could slow you down", "What we couldn't establish"];

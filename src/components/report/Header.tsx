@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { evidenceSummary } from "@/lib/report/derive";
 import { formatDate } from "@/lib/report/format";
@@ -8,6 +9,12 @@ export function Header({ report, actions, draft }: { report: ReportVersion; acti
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
+        {/* A draft renders inside the investigation room, whose sidebar already links home. */}
+        {!draft && (
+          <Link href="/" className="mb-3 inline-block text-sm text-zinc-500 hover:text-zinc-900 print:hidden">
+            ← All guides
+          </Link>
+        )}
         <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{draft ? "Guide being written" : "OAuth setup guide"}</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">{report.app.name}</h1>
         <p className="mt-1 text-sm text-zinc-500">
