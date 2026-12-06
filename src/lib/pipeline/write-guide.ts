@@ -1,4 +1,5 @@
-import { generateText, Output, type LanguageModel } from "ai";
+import { generateText, NoObjectGeneratedError, Output, type LanguageModel } from "ai";
+import { ZodError } from "zod";
 import { ReportDraftSchema, type ReportDraft, type SourceRecord } from "@/lib/report/schema";
 import type { ComposioResult } from "./composio";
 import { WRITE_GUIDE_PROMPT } from "./prompts/write-guide";
@@ -10,6 +11,14 @@ export class WriteGuideError extends Error {}
 const PER_SOURCE_CHARS = 20_000;
 const TOTAL_SOURCE_CHARS = 300_000;
 
+/** One attempt's limit. A full guide takes about 85 s on gpt-6.2-astra (docs/notes/runs.md). */
+export const WRITE_ATTEMPT_TIMEOUT_MS = 150_000;
+
+/** Only a schema mismatch is worth retrying; a timeout or API error would just repeat. */
+function isSchemaFailure(e: unknown): boolean {
+  return NoObjectGeneratedError.isInstance(e) || e instanceof ZodError;
+}
+
 export function sourcesBlock(sources: SourceRecord[]): string {
   const per = Math.min(PER_SOURCE_CHARS, Math.floor(TOTAL_SOURCE_CHARS / Math.max(1, sources.length)));
   return sources
@@ -17,10 +26,10 @@ export function sourcesBlock(sources: SourceRecord[]): string {
     .join("\n\n");
 }
 
-/** Stage 4: structured report draft from the research. Retries once on a schema failure. */
+/** Stage 4: structured report draft from the research. Retries once, only when the output doesn't match the schema. */
 export async function writeGuide(
   input: { app: ResolvedApp; composio: ComposioResult; intent?: string; research: ResearchResult },
-  deps: { model: LanguageModel },
+  deps: { model: LanguageModel; timeoutMs?: number },
 ): Promise<ReportDraft> {
   const prompt = [
     `PROVIDER: ${input.app.name} (${input.app.domain}); slug: ${input.app.slug}`,
@@ -39,11 +48,12 @@ export async function writeGuide(
         prompt: attempt === 0 ? prompt : `${prompt}\n\nYour previous answer did not match the schema. Return only valid JSON for the schema.`,
         output: Output.object({ schema: ReportDraftSchema }),
         providerOptions: { openai: { strictJsonSchema: false } },
-        abortSignal: AbortSignal.timeout(55_000),
+        abortSignal: AbortSignal.timeout(deps.timeoutMs ?? WRITE_ATTEMPT_TIMEOUT_MS),
       });
       return ReportDraftSchema.parse(result.output);
     } catch (e) {
       lastError = e;
+      if (!isSchemaFailure(e)) break;
     }
   }
   throw new WriteGuideError(`The guide couldn't be written: ${(lastError as Error)?.message ?? "unknown error"}`);

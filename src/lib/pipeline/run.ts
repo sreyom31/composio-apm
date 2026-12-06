@@ -11,7 +11,7 @@ import { AppNotFoundError, type ResolvedApp } from "./resolve";
 import { WriteGuideError } from "./write-guide";
 
 export const CACHE_DAYS = 30;
-export const RUN_BUDGET_MS = 240_000;
+export const RUN_BUDGET_MS = 330_000;
 
 /** The stage functions with their dependencies already bound (see stages.ts). */
 export type Stages = {
@@ -30,7 +30,7 @@ export const STAGE_TIMEOUTS_MS: Record<StageName, number> = {
   resolve: 30_000,
   composio: 10_000,
   research: 170_000,
-  write: 120_000,
+  write: 170_000,
   check: 90_000,
   save: 15_000,
 };
