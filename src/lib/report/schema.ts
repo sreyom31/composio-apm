@@ -151,6 +151,8 @@ export const ReportVersionSchema = z.object({
   ),
   artifacts: z.array(z.object({ kind: z.string(), title: z.string(), content: z.string() })),
   unknowns: z.array(UnknownSchema),
+  /** What the developer's own users will run into. Written by hand on checked guides; shown on the first screen. */
+  customerNotes: z.array(ClaimSchema).optional(),
   corrections: z.array(CorrectionSchema).optional(),
   sources: z.array(SourceRecordSchema),
   confidence: z.enum(["high", "medium", "low"]),
@@ -164,6 +166,7 @@ export const ReportDraftSchema = ReportVersionSchema.omit({
   complete: true,
   seeded: true,
   sources: true,
+  customerNotes: true,
   corrections: true,
 });
 export type ReportDraft = z.infer<typeof ReportDraftSchema>;

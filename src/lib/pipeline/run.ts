@@ -217,7 +217,9 @@ export async function startRun(
 ): Promise<StartResult> {
   const slug = input.slug ?? normalizeInput(input.raw).slug;
   const { store } = deps;
-  if (!input.force && !input.intent) {
+  // A goal doesn't skip the cache: the page maps it onto the paths already researched (spec 7.7),
+  // so a hand-checked guide is never bypassed for an unchecked one. Re-investigating is opt-in (force).
+  if (!input.force) {
     const cached = await store.latestForSlug(slug);
     if (cached && cached.complete && Date.now() - Date.parse(cached.createdAt) < CACHE_DAYS * 86_400_000) return { reportId: cached.id };
   }

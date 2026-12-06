@@ -1,10 +1,12 @@
-import { choicesFromPathId } from "./derive";
+import { choicesFromPathId, labelOf } from "./derive";
 import { formatDate, formatDays, formatMinutes } from "./format";
-import { chooseRoute, selectPath } from "./route";
+import { chooseRoute, customerNotes, selectPath } from "./route";
 import type { ReportVersion } from "./schema";
 
 /** One markdown export that works in a ticket and for a coding agent (spec 6.10). */
-export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string): string {
+const LABEL = { tested: "tested", documented: "documented", community: "community-reported", unverified: "unverified" } as const;
+
+export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string, goal?: string): string {
   const path = selectPath(r, choicesFromPathId(r, pathId));
   const route = chooseRoute(r, path.choices);
   const out: string[] = [];
@@ -16,11 +18,17 @@ export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string):
   out.push("");
   out.push(route.recommendation);
   if (route.keyOption) out.push("", route.keyOption);
-  if (route.assumption) out.push("", route.assumption);
+  if (goal) out.push("", `Goal: ${goal}`);
+  else if (r.intent) out.push("", `Written for the goal: ${r.intent}`);
+  else if (route.assumption) out.push("", route.assumption);
   if (route.keyQuestion) out.push("", `Key question: ${route.keyQuestion}`);
   out.push("", `Next: ${route.nextAction.title}${route.nextAction.url ? ` (${route.nextAction.url})` : ""}`);
   out.push("", route.finishLine);
-  if (route.launchNote) out.push("", route.launchNote);
+  const notes = customerNotes(r, route);
+  if (notes.length) {
+    out.push("", "Before you promise this to a customer:");
+    for (const n of notes) out.push(`- ${n.text}${n.claim ? ` (${LABEL[labelOf(n.claim, r.sources)]})` : ""}`);
+  }
   out.push("");
   out.push(`## Path: ${path.label}`);
   out.push("");

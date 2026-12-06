@@ -1,9 +1,13 @@
 import { computePaths, labelOf, pathMatches, type Path } from "./derive";
-import { asClause } from "./format";
+import { asClause, sentence } from "./format";
 import type { Claim, ReportVersion } from "./schema";
 
 export const FINISH_LINE =
   "You'll know it works when a second user (a different account or workspace) authorizes through your Composio auth config and the action succeeds.";
+
+/** Where auth configs are created; the link Composio's own toolkit pages use ("~" is the signed-in project). */
+export const COMPOSIO_AUTH_CONFIGS_URL = "https://dashboard.composio.dev/~/project/auth-configs";
+const COMPOSIO_CTA = "Open Composio auth configs";
 
 export type Route = {
   /** "key": Composio connects the app with API keys only, so no OAuth app is needed. */
@@ -12,7 +16,8 @@ export type Route = {
   recommendation: string;
   assumption?: string;
   firstBlocker?: string;
-  nextAction: { title: string; url?: string };
+  /** The one thing to do first. `cta` labels the button when the link isn't the provider's own page. */
+  nextAction: { title: string; url?: string; cta?: string };
   finishLine: string;
   launchNote?: string;
   keyQuestion?: string;
@@ -80,7 +85,11 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
       ...base,
       case: "key",
       recommendation: `Composio connects ${app} with an API key, not OAuth. Each of your users creates a key in ${app} and pastes it when they connect, so there's no OAuth app to register and no review. The OAuth details below only matter if you connect ${app} some other way.`,
-      nextAction: { title: `Create ${aOrAn(app)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.` },
+      nextAction: {
+        title: `Create ${aOrAn(app)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.`,
+        url: COMPOSIO_AUTH_CONFIGS_URL,
+        cta: COMPOSIO_CTA,
+      },
     };
   }
   const keyOption =
@@ -126,7 +135,11 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
       ...base,
       case: "A",
       recommendation: `You can start today with no OAuth setup. Composio already runs an OAuth app for ${app}. Connect a test user and run one action in about 10 minutes.${caveat}`,
-      nextAction: { title: `Create ${aOrAn(app)} auth config in Composio using managed auth, connect a test user, and run one action.` },
+      nextAction: {
+        title: `Create ${aOrAn(app)} auth config in Composio using managed auth, connect a test user, and run one action.`,
+        url: COMPOSIO_AUTH_CONFIGS_URL,
+        cta: COMPOSIO_CTA,
+      },
       launchNote,
     };
   }
@@ -150,4 +163,22 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     nextAction: firstYouStep ? { title: firstYouStep.title, url: firstYouStep.url } : { title: "Create an app in the provider's developer portal" },
     launchNote,
   };
+}
+
+export type CustomerNote = { text: string; claim?: Claim };
+
+/**
+ * What the developer's own users will run into, for the first screen: these can undo a launch plan,
+ * so they sit beside the first action instead of inside the steps.
+ */
+export function customerNotes(r: ReportVersion, route: Route): CustomerNote[] {
+  const notes: CustomerNote[] = (r.customerNotes ?? []).map((claim) => ({ text: claim.text, claim }));
+  if (route.case === "A") {
+    const consent = r.composio.outgrowReasons?.find((o) => o.relevant && /consent screen/i.test(o.reason));
+    if (consent) {
+      notes.push({ text: `On Composio's app, your users approve Composio's app on the consent screen, not one with your name.${consent.note ? ` ${sentence(consent.note)}` : ""}` });
+    }
+  }
+  if (route.launchNote) notes.push({ text: route.launchNote });
+  return notes;
 }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { computePaths, pathMatches, type Path } from "@/lib/report/derive";
-import { chooseRoute, startsWithoutOwnApp } from "@/lib/report/route";
+import { chooseRoute, customerNotes, startsWithoutOwnApp } from "@/lib/report/route";
 import type { ReportVersion, Step } from "@/lib/report/schema";
 import { BlockersPlaybook } from "./BlockersPlaybook";
 import { CorrectionsPanel } from "./CorrectionsPanel";
@@ -18,12 +18,17 @@ import { YourRoute } from "./YourRoute";
 export type ReportViewProps = {
   report: ReportVersion;
   pathId?: string;
+  /** The option combination to show as chosen, when it lies on the path in `pathId` (a matched goal). */
+  initialChoices?: Record<string, string>;
   onPathChange?: (pathId: string) => void;
   actions?: (ctx: { path: Path }) => ReactNode;
-  changeIntent?: ReactNode;
+  /** Shown between the title and the route (e.g. a pointer to the hand-checked guide). */
+  notice?: ReactNode;
+  goalLine?: ReactNode;
   footer?: ReactNode;
   renderCheckbox?: (step: Step, path: Path) => ReactNode;
-  nextStepId?: (path: Path) => string | undefined;
+  /** `optional` is true while the steps are for an own app the reader doesn't need yet. */
+  nextStepId?: (path: Path, optional: boolean) => string | undefined;
   draft?: boolean;
 };
 
@@ -36,18 +41,25 @@ function fixedChoices(path: Path): Record<string, string> {
 
 const FEE_QUESTION = /\b(fee|fees|cost|price|pricing|charge)\b/i;
 
-export function ReportView({ report, pathId, onPathChange, actions, changeIntent, footer, renderCheckbox, nextStepId, draft }: ReportViewProps) {
+export function ReportView({ report, pathId, initialChoices, onPathChange, actions, notice, goalLine, footer, renderCheckbox, nextStepId, draft }: ReportViewProps) {
   const paths = useMemo(() => computePaths(report), [report]);
   const recommended = useMemo(() => chooseRoute(report), [report]);
   const goalPath = paths.find((p) => pathMatches(p, report.defaultChoices));
   const initial = paths.find((p) => p.id === pathId) ?? paths.find((p) => p.id === recommended.pathId) ?? paths[0];
   const [selectedId, setSelectedId] = useState(initial?.id);
   const [choices, setChoices] = useState<Record<string, string>>(() =>
-    initial ? { ...initial.combos[0], ...(pathMatches(initial, report.defaultChoices) ? report.defaultChoices : {}) } : {},
+    initial
+      ? {
+          ...initial.combos[0],
+          ...(pathMatches(initial, report.defaultChoices) ? report.defaultChoices : {}),
+          ...(initialChoices && pathMatches(initial, initialChoices) ? initialChoices : {}),
+        }
+      : {},
   );
   const path = paths.find((p) => p.id === selectedId) ?? paths[0];
   const route = useMemo(() => chooseRoute(report, path?.combos[0]), [report, path]);
   const managed = startsWithoutOwnApp(route);
+  const notes = useMemo(() => customerNotes(report, route), [report, route]);
   const app = report.app.name;
 
   const select = (id: string) => {
@@ -71,7 +83,17 @@ export function ReportView({ report, pathId, onPathChange, actions, changeIntent
     <article className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-5">
         <Header report={report} draft={draft} actions={path && actions?.({ path })} />
-        <YourRoute route={route} path={managed ? (goalPath ?? path) : path} appName={app} changeIntent={changeIntent} footer={<TrustLine report={report} draft={draft} />} />
+        {notice}
+        <YourRoute
+          route={route}
+          path={managed ? (goalPath ?? path) : path}
+          appName={app}
+          goalLine={goalLine}
+          notes={notes}
+          sources={report.sources}
+          corrections={report.corrections?.length ?? 0}
+          footer={<TrustLine report={report} draft={draft} />}
+        />
       </div>
       {path && (
         <>
@@ -100,7 +122,8 @@ export function ReportView({ report, pathId, onPathChange, actions, changeIntent
             sources={report.sources}
             feeQuestionOpen={report.unknowns.some((u) => FEE_QUESTION.test(u.question))}
             renderCheckbox={renderCheckbox ? (s) => renderCheckbox(s, path) : undefined}
-            nextStepId={nextStepId?.(path)}
+            nextStepId={nextStepId?.(path, managed)}
+            ownApp={managed ? app : undefined}
           />
           <BlockersPlaybook requirements={path.requirements} sources={report.sources} />
         </>

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import fs from "node:fs";
 import {
+  closestPath,
   computePaths,
   criticalWait,
   difficultyOf,
@@ -165,5 +167,30 @@ describe("computePaths", () => {
     const paths = computePaths(synthetic);
     expect(paths).toHaveLength(6);
     expect(paths.some((p) => p.id === "a3.b2")).toBe(true);
+  });
+});
+
+describe("closestPath", () => {
+  const slack = ReportVersionSchema.parse(JSON.parse(fs.readFileSync("data/seeded/slack.json", "utf8")));
+  const paths = computePaths(slack);
+
+  test("an exact match returns that path and the matching combination", () => {
+    const fit = closestPath(slack, paths, { audience: "testing", capability: "post", scale: "below" });
+    expect(fit?.exact).toBe(true);
+    expect(fit?.path.choices.audience).toBe("testing");
+    expect(fit?.combo).toMatchObject({ audience: "testing", capability: "post" });
+  });
+
+  test("a combination that isn't kept as a path lands on the nearest one, keeping audience and capability", () => {
+    // The intent mapper returned exactly this for "post a message in my customers' workspaces"; no path has scale "ready".
+    const fit = closestPath(slack, paths, { audience: "public", capability: "post", scale: "ready" });
+    expect(fit).not.toBeNull();
+    expect(fit?.exact).toBe(false);
+    expect(fit?.combo).toMatchObject({ audience: "public", capability: "post" });
+    expect(fit?.path.combos).toContainEqual(fit?.combo);
+  });
+
+  test("no options to match gives the first path", () => {
+    expect(closestPath(google, computePaths(google), {})?.path.id).toBe(computePaths(google)[0].id);
   });
 });

@@ -615,6 +615,14 @@ If time runs short, drop in this order: the 4th seeded guide, the batch script, 
 
 ## 18. Change log
 
+### After a cold use test (6 Dec 2026)
+| Before | After | Why |
+|---|---|---|
+| An intent on the home form always started a new investigation, even for an app with a guide | An app with a guide opens at once; the intent is mapped onto its paths on the page (section 7.7), landing on the nearest path when the exact combination isn't kept. Re-investigating is an explicit choice | Stating a goal cost 4.5 minutes and returned an unchecked Slack guide that repeated a mistake the hand check had corrected |
+| A guide the agent wrote alone said nothing about a hand-checked guide for the same app | It links to the hand-checked guide and says how many corrections that one carries | The checked facts should be reachable from every guide for the app |
+| What the developer's users run into (who the agent acts as, admin approval, the consent-screen name, launch-only requirements) sat in steps, a collapsed panel and the markdown export | "Before you promise this to a customer" on the route card: hand-written `customerNotes` on checked guides (never model output), plus the consent-screen and launch notes derived for every guide | These decide whether a customer can use the integration; a rushed reader has to see them |
+| "Do this first" was plain text; "Next" and "Start first" in the steps competed with it | One linked action (Composio's auth configs page) in the "Start now" option; the own-app steps name no first step until the reader ticks one | One first action, and something to click |
+
 ### v2 to v3 (check against the assignment)
 | v2 | v3 | Why |
 |---|---|---|

@@ -1,27 +1,63 @@
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/report/derive";
 import { formatEffort } from "@/lib/report/format";
-import { startsWithoutOwnApp, type Route } from "@/lib/report/route";
+import { startsWithoutOwnApp, type CustomerNote, type Route } from "@/lib/report/route";
+import type { SourceRecord } from "@/lib/report/schema";
+import { EvidenceChip } from "./EvidenceChip";
 import { DifficultyPill, Section } from "./ui";
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "the page";
+  }
+}
 
 function Effort({ path }: { path: Path }) {
   return <p className="mt-1 text-sm text-zinc-700">{formatEffort(path.handsOn, path.wait)}</p>;
 }
 
-export function YourRoute({ route, path, appName, changeIntent, footer }: { route: Route; path?: Path; appName: string; changeIntent?: ReactNode; footer?: ReactNode }) {
+export function YourRoute({
+  route,
+  path,
+  appName,
+  goalLine,
+  notes = [],
+  sources = [],
+  corrections = 0,
+  footer,
+}: {
+  route: Route;
+  path?: Path;
+  appName: string;
+  /** Replaces the plain assumption line on the interactive page. */
+  goalLine?: ReactNode;
+  notes?: CustomerNote[];
+  sources?: SourceRecord[];
+  corrections?: number;
+  footer?: ReactNode;
+}) {
   const managed = startsWithoutOwnApp(route);
   const viaKey = route.case === "key";
   const next = route.nextAction;
+  const action = next.url && (
+    <a
+      href={next.url}
+      target="_blank"
+      rel="noreferrer"
+      data-testid="first-action"
+      className="mt-2 inline-flex h-9 items-center rounded-md bg-zinc-900 px-3.5 text-sm font-medium text-white hover:bg-zinc-800 print:border print:border-zinc-400 print:bg-white print:text-zinc-900"
+    >
+      {next.cta ?? `Open ${hostOf(next.url)}`} ↗
+    </a>
+  );
   return (
     <Section id="route" title="Your route">
       <div data-testid="route-card" className="rounded-xl border border-zinc-900/10 bg-zinc-50 p-5 sm:p-6">
         <p className="text-lg leading-snug font-medium text-zinc-900 sm:text-xl">{route.recommendation}</p>
         {route.keyOption && <p className="mt-2 text-sm text-zinc-700">{route.keyOption}</p>}
-        {route.assumption && (
-          <p className="mt-2 text-sm text-zinc-600">
-            {route.assumption} {changeIntent}
-          </p>
-        )}
+        {goalLine ?? (route.assumption && <p className="mt-2 text-sm text-zinc-600">{route.assumption}</p>)}
 
         {path && (
           <div className={managed ? "mt-5 grid gap-3 sm:grid-cols-2" : "mt-5"}>
@@ -31,6 +67,10 @@ export function YourRoute({ route, path, appName, changeIntent, footer }: { rout
                 <p className="mt-1 text-sm text-zinc-700">
                   <span className="font-medium text-zinc-900">About 10 min</span> · no OAuth app to register
                 </p>
+                {/* The first action lives in the option it belongs to, so the card has one button and one "first". */}
+                <p className="mt-3 text-sm text-zinc-500">Do this first</p>
+                <p className="text-sm font-medium text-zinc-900">{next.title}</p>
+                {action}
               </div>
             )}
             <div className="rounded-lg border border-zinc-200 bg-white p-4">
@@ -52,26 +92,40 @@ export function YourRoute({ route, path, appName, changeIntent, footer }: { rout
 
         {route.caution && <p className="mt-4 text-sm text-amber-900">{route.caution}</p>}
 
-        <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <p className="text-zinc-500">Do this first</p>
-            <p className="font-medium text-zinc-900">
-              {next.url ? (
-                <a href={next.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                  {next.title} ↗
-                </a>
-              ) : (
-                next.title
-              )}
-            </p>
+        {notes.length > 0 && (
+          <div data-testid="customer-notes" className="mt-5 rounded-lg border border-amber-200 bg-amber-50/60 p-4 text-sm">
+            <p className="font-medium text-zinc-900">Before you promise this to a customer</p>
+            <ul className="mt-1.5 grid list-disc gap-1.5 pl-5 text-zinc-800">
+              {notes.map((n) => (
+                <li key={n.text}>
+                  {n.text}
+                  {n.claim && <EvidenceChip claim={n.claim} sources={sources} />}
+                </li>
+              ))}
+            </ul>
+            {corrections > 0 && (
+              <a href="#corrections" className="mt-2 inline-block text-zinc-900 underline underline-offset-4">
+                What we tested, and where the agent was wrong ({corrections}) ↓
+              </a>
+            )}
           </div>
-          {route.firstBlocker && (
+        )}
+
+        {!(managed && path) && (
+          <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <p className="text-zinc-500">First thing that could slow you down</p>
-              <p className="font-medium text-zinc-900">{route.firstBlocker}</p>
+              <p className="text-zinc-500">Do this first</p>
+              <p className="font-medium text-zinc-900">{next.title}</p>
+              {action}
             </div>
-          )}
-        </div>
+            {route.firstBlocker && (
+              <div>
+                <p className="text-zinc-500">First thing that could slow you down</p>
+                <p className="font-medium text-zinc-900">{route.firstBlocker}</p>
+              </div>
+            )}
+          </div>
+        )}
         <p className="mt-4 flex gap-2 border-t border-zinc-200 pt-4 text-sm text-emerald-900">
           <span aria-hidden>✓</span>
           <span>{route.finishLine}</span>

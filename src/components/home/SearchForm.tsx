@@ -23,7 +23,8 @@ export function SearchForm({ autoFocus = true }: { autoFocus?: boolean }) {
       body: JSON.stringify({ input: input.trim(), intent: intent.trim() || undefined }),
     });
     const body = await res.json().catch(() => ({}));
-    if (body.reportId) window.location.assign(`/r/${body.reportId}`);
+    // A guide that already exists opens at once; the goal is matched to its paths on the page, not re-researched.
+    if (body.reportId) window.location.assign(`/r/${body.reportId}${intent.trim() ? `?goal=${encodeURIComponent(intent.trim())}` : ""}`);
     else if (body.runId) window.location.assign(`/investigate/${body.runId}`);
     else {
       setBusy(false);
@@ -61,7 +62,7 @@ export function SearchForm({ autoFocus = true }: { autoFocus?: boolean }) {
         />
       </label>
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-      <p className="text-xs text-zinc-500">Apps with a guide open instantly. For a new app, an agent reads its developer docs live, in about 4 minutes, and you can watch it work.</p>
+      <p className="text-xs text-zinc-500">Apps with a guide open instantly, on the path that matches your goal. For a new app, an agent reads its developer docs live, in about 4 minutes, and you can watch it work.</p>
     </form>
   );
 }

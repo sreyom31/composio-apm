@@ -166,6 +166,16 @@ describe("startRun", () => {
     await waitForRun(store, forced.runId!);
   });
 
+  test("a goal reuses the cached guide instead of starting a new investigation", async () => {
+    const store = createMemoryStore();
+    await store.saveVersion({ ...google, id: "r_cached", createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString() });
+    const withGoal = await startRun({ raw: "gmail", intent: "Send follow-up emails", ip: "1" }, { store, stages: stubStages(), allow: async () => true });
+    expect(withGoal).toEqual({ reportId: "r_cached" });
+    const forced = await startRun({ raw: "gmail", intent: "Send follow-up emails", ip: "1", force: true }, { store, stages: stubStages(), allow: async () => true });
+    expect(forced.runId).toBeDefined();
+    await waitForRun(store, forced.runId!);
+  });
+
   test("rate limited", async () => {
     const store = createMemoryStore();
     const r = await startRun({ raw: "linear", ip: "1" }, { store, stages: stubStages(), allow: async () => false });

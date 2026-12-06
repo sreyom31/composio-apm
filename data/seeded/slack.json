@@ -1058,6 +1058,44 @@
       "howToSettle": "Confirm it with the provider's documentation or developer support."
     }
   ],
+  "customerNotes": [
+    {
+      "text": "Composio's slack toolkit connects as the person who authorizes: it requests user scopes and gets a user token, so the agent reads the public channels that person is in and posts under their name, not as a bot. If messages must come from a bot, use Composio's Slackbot toolkit instead, which requests bot scopes; we haven't tested it.",
+      "conditions": "With Composio's slack toolkit, on Composio's app or your own. We tested it with our own app.",
+      "launchCritical": true,
+      "evidence": [
+        {
+          "kind": "tested",
+          "what": "Connected a test user through a custom Composio auth config for the slack toolkit, then ran SLACK_FETCH_CONVERSATION_HISTORY on a public channel",
+          "observed": "Slack's authorize URL had scope= empty and user_scope=channels:history chat:write. The connection was Active with token_type user, and the call returned the channel's history although the bot was never invited to it.",
+          "at": "2026-12-06T12:00:00.000Z",
+          "performedBy": "agent"
+        }
+      ]
+    },
+    {
+      "text": "Each customer may require admin approval or permit only listed apps. You cannot control their approval time; it is not a Slack launch-review wait. A free workspace may also need a free app slot.",
+      "conditions": "Per customer, if its installation policy or free-plan limit applies.",
+      "launchCritical": true,
+      "evidence": [
+        {
+          "kind": "source",
+          "sourceId": "S2",
+          "quote": "Other workspaces may only allow the installation of apps officially listed in the Slack Marketplace."
+        },
+        {
+          "kind": "source",
+          "sourceId": "S2",
+          "quote": "Administrators can then screen these requests and selectively approve apps for installation."
+        },
+        {
+          "kind": "source",
+          "sourceId": "S14",
+          "quote": "You can add up to ten third-party or custom apps."
+        }
+      ]
+    }
+  ],
   "confidence": "medium",
   "id": "seed_slack",
   "createdAt": "2026-12-06T12:00:00.000Z",

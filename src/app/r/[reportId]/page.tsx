@@ -8,6 +8,7 @@ import { DIFFICULTY_LABEL, formatEffort } from "@/lib/report/format";
 import { loadReport } from "@/lib/report/load";
 import { toClientReport } from "@/lib/report/public";
 import { chooseRoute, selectPath } from "@/lib/report/route";
+import { loadSeeded } from "@/lib/store/seeded";
 
 type Props = { params: Promise<{ reportId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -33,12 +34,21 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 async function ReportLoader({ params, searchParams }: Props) {
   const { reportId } = await params;
-  const { path } = await searchParams;
+  const { path, goal } = await searchParams;
   // The store client reads the clock; render this part per request, not into the static shell.
   await io();
   const report = await loadReport(reportId);
   if (!report) notFound();
-  return <ReportClient report={toClientReport(report)} pathId={typeof path === "string" ? path : undefined} />;
+  // A guide the agent wrote alone points to the hand-checked one for the same app, if there is one.
+  const checked = report.seeded ? undefined : loadSeeded().find((v) => v.app.slug === report.app.slug && v.id !== report.id);
+  return (
+    <ReportClient
+      report={toClientReport(report)}
+      pathId={typeof path === "string" ? path : undefined}
+      goal={typeof goal === "string" && goal.trim().length >= 3 ? goal.trim().slice(0, 500) : undefined}
+      handChecked={checked && { id: checked.id, checkedAt: checked.createdAt, corrections: checked.corrections?.length ?? 0 }}
+    />
+  );
 }
 
 export default function Page(props: Props) {

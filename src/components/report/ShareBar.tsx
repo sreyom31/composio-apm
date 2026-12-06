@@ -7,9 +7,10 @@ import type { ReportVersion } from "@/lib/report/schema";
 
 const btn = "rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-60";
 
-export function ShareBar({ report, pathId }: { report: ReportVersion; pathId: string }) {
+export function ShareBar({ report, pathId, goal }: { report: ReportVersion; pathId: string; goal?: string }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const shareUrl = () => `${window.location.origin}/r/${report.id}?path=${encodeURIComponent(pathId)}`;
+  // The goal travels with the path, so whoever opens the link sees what the route was chosen for.
+  const shareUrl = () => `${window.location.origin}/r/${report.id}?path=${encodeURIComponent(pathId)}${goal ? `&goal=${encodeURIComponent(goal)}` : ""}`;
   const flash = (m: string) => {
     setMsg(m);
     setTimeout(() => setMsg(null), 1800);
@@ -19,7 +20,7 @@ export function ShareBar({ report, pathId }: { report: ReportVersion; pathId: st
       <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(shareUrl()); flash("Link copied"); }}>
         Share
       </button>
-      <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(toMarkdown(report, pathId, shareUrl())); flash("Markdown copied"); }}>
+      <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(toMarkdown(report, pathId, shareUrl(), goal)); flash("Markdown copied"); }}>
         Copy as markdown
       </button>
       {msg && <span role="status" className="text-sm text-zinc-600">{msg}</span>}

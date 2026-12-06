@@ -1,6 +1,7 @@
 import type {
   Claim,
   Label,
+  Option,
   Range,
   ReportVersion,
   Requirement,
@@ -139,6 +140,29 @@ export function choicesFromPathId(r: ReportVersion, pathId: string): Record<stri
 
 export function pathMatches(p: Path, choices: Record<string, string>): boolean {
   return p.combos.some((c) => Object.entries(choices).every(([k, v]) => c[k] === v));
+}
+
+const OPTION_WEIGHT: Record<Option["type"], number> = { audience: 4, capability: 2, scale: 1 };
+
+export type PathFit = { path: Path; combo: Record<string, string>; exact: boolean };
+
+/**
+ * The researched path nearest to a set of choices, with the option combination on it that fits best.
+ * An exact match wins. Otherwise who installs the app outweighs what it does, which outweighs scale:
+ * not every combination is kept as a path (MAX_PATHS), so a goal can land between two of them.
+ * Ties go to the earlier, easier path.
+ */
+export function closestPath(r: ReportVersion, paths: Path[], choices: Record<string, string>): PathFit | null {
+  const asked = r.options.filter((o) => choices[o.id] !== undefined);
+  let best: (PathFit & { score: number }) | null = null;
+  for (const path of paths) {
+    for (const combo of path.combos) {
+      const hits = asked.filter((o) => combo[o.id] === choices[o.id]);
+      const score = hits.reduce((n, o) => n + OPTION_WEIGHT[o.type], 0);
+      if (!best || score > best.score) best = { path, combo, exact: hits.length === asked.length, score };
+    }
+  }
+  return best && { path: best.path, combo: best.combo, exact: best.exact };
 }
 
 export function computePaths(r: ReportVersion): Path[] {
