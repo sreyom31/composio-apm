@@ -33,6 +33,33 @@ describe("writeGuide", () => {
     expect(calls()).toBe(2);
   });
 
+  test("the retry tells the model which fields didn't match, not just that something didn't", async () => {
+    const bad = { ...draft, status: { ...draft.status, launch: "maybe-later" } };
+    const prompts: string[] = [];
+    const { model } = scriptedModel([[text(JSON.stringify(bad))], [text(JSON.stringify(draft))]]);
+    const spy = model.doGenerate.bind(model);
+    model.doGenerate = async (opts) => {
+      prompts.push(JSON.stringify(opts.prompt));
+      return spy(opts);
+    };
+    await writeGuide(input, { model });
+    expect(prompts).toHaveLength(2);
+    // One line per wrong field, "- path: what was wrong", only in the retry.
+    expect(prompts[1]).toMatch(/- status\.launch: /);
+    expect(prompts[0]).not.toMatch(/- status\.launch: /);
+  });
+
+  test("a guide that still can't be written says which fields were wrong", async () => {
+    const bad = { ...draft, status: { ...draft.status, launch: "maybe-later" } };
+    const { model } = scriptedModel([[text(JSON.stringify(bad))]]);
+    await expect(writeGuide(input, { model })).rejects.toThrow(/status\.launch/);
+  });
+
+  test("an answer that isn't valid JSON (for example, cut off) says so", async () => {
+    const { model } = scriptedModel([[text(JSON.stringify(draft).slice(0, 500))]]);
+    await expect(writeGuide(input, { model })).rejects.toThrow(/not valid JSON/);
+  });
+
   test("does not retry when the call times out (a retry would only time out again)", async () => {
     let n = 0;
     const model = new MockLanguageModelV4({

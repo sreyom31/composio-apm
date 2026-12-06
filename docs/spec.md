@@ -670,3 +670,4 @@ If time runs short, drop in this order: the 4th seeded guide, the batch script, 
 | Xero as both live example and showcase | Stress-test and likely demo apps are never seeded | The live demo must be a genuine first run |
 | Redirect URI to look up | Copy from the Composio auth config page | No fixed value exists |
 | Claude with Anthropic tools; Blob or Postgres | OpenAI via the Vercel AI SDK, OpenAI web search plus our own fetcher, Upstash Redis | Free OpenAI credits; provider swappable; stored text for the quote check |
+| Write retry said only "did not match the schema" | The retry names each failing field, and the error keeps them | Notion failed four times in a row with no way to see why |

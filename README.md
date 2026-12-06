@@ -26,7 +26,7 @@ A run has six stages. Each one saves its output and progress events to Redis, so
 1. **Resolve.** Clean up the input and find the product and its domain.
 2. **Composio check.** Code reads `composio_managed_auth_schemes` from Composio's toolkit API. If Composio already runs an OAuth app, the guide opens with "start today with the managed app" and explains when you'd outgrow it.
 3. **Research.** A model works through the provider's docs, policies, pricing and developer forums using web search and our own page fetcher. It has a budget of 10 searches and 25 pages. Pages that come back with no readable text don't count against the 25. Every page it reads goes into a source registry (S1, S2, …), and only those pages can be cited.
-4. **Write the guide.** A model turns the research into structured data, validated by a Zod schema. It produces:
+4. **Write the guide.** A model turns the research into structured data, validated by a Zod schema. If the answer doesn't fit the schema, it gets one retry that names each field that failed. It produces:
    - the options that change the work (audience, capability, scale)
    - the steps every path needs
    - the requirements that switch on for particular choices
@@ -134,6 +134,6 @@ Details in [VERIFICATION.md](VERIFICATION.md).
 - Only the Slack guide has hand-written customer notes. Every other guide shows the lines code can derive: the consent-screen name when Composio's app is the start, and what a full public launch adds.
 - The Composio check looks a toolkit up by slug, then by name in Composio's catalogue. An app Composio has no toolkit for (Apple, for example) is treated as "you need your own OAuth app", and the guide says nothing about a managed app. "Couldn't confirm" now appears only when Composio's API can't be reached. For an app with no Composio toolkit at all, the guide's steps still mention a Composio auth config, which that app can't use.
 - There are no accounts: progress checkboxes are saved in your browser only.
-- The API-key note comes from Composio's toolkit data, so it only appears for apps Composio has a toolkit for. The 13 guides made before that data was recorded were re-investigated on 6 Dec 2026 and now carry it, with two exceptions: Apple (Composio has no toolkit for it) and Notion, whose re-run stopped early twice at the writing step, so the site still shows its earlier guide without the note.
+- The API-key note comes from Composio's toolkit data, so it only appears for apps Composio has a toolkit for. The 13 guides made before that data was recorded were re-investigated on 6 Dec 2026 and now carry it, except Apple, which Composio has no toolkit for. Notion's re-run first stopped twice at the writing step because the model's answer didn't fit the guide's schema and the retry didn't say which fields were wrong; the retry now lists them, and Notion's re-run on 7 Dec 2026 finished.
 - Only Gmail and Slack are checked by hand. For Slack we tested Composio's `slack` toolkit (acts as the user), not its Slackbot toolkit (posts as a bot). The test read a channel; it did not post.
 - Guides store the text of the pages they cite, so the repository contains example tokens from provider documentation. GitHub's secret scanner flags one in `data/seeded/gmail.json`: it is the sample key printed on Google's "Create access credentials" page, not a key of ours.
