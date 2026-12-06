@@ -61,7 +61,7 @@ export function SearchForm({ autoFocus = true }: { autoFocus?: boolean }) {
         />
       </label>
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-      <p className="text-xs text-zinc-500">Library guides open instantly. New apps take about 3 minutes; you can watch the agent work.</p>
+      <p className="text-xs text-zinc-500">Library guides open instantly. New apps take about 4 minutes; you can watch the agent work.</p>
     </form>
   );
 }

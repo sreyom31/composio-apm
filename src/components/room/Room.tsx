@@ -111,7 +111,7 @@ export function Room({ runId }: { runId: string }) {
             );
           })}
         </ol>
-        <p className="mt-2 text-xs text-zinc-500">{lost ? "Not found" : ended ? (ended.type === "done" ? "Finished" : "Stopped early") : `${elapsed}s · usually about 3 minutes`}</p>
+        <p className="mt-2 text-xs text-zinc-500">{lost ? "Not found" : ended ? (ended.type === "done" ? "Finished" : "Stopped early") : `${elapsed}s · usually about 4 minutes`}</p>
         {lost && (
           <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
             <p>We couldn&apos;t find this investigation. It may have expired.</p>
