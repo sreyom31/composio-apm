@@ -57,11 +57,12 @@ export function SourcesList({ report }: { report: ReportVersion }) {
     <Disclosure id="sources" title="Sources" hint={`${report.sources.length} pages read on ${formatDate(report.createdAt)}`}>
       <div className="grid gap-4 sm:grid-cols-2">
         {groups.map((g) => (
-          <div key={g.title}>
+          // min-w-0 and wrap-anywhere: an untitled source shows as its URL, which has no spaces to break at.
+          <div key={g.title} className="min-w-0">
             <h3 className="mb-1 text-sm font-medium">{g.title}</h3>
             <ul className="grid gap-1.5 text-sm">
               {g.items.map((s) => (
-                <li key={s.id} className="break-words">
+                <li key={s.id} className="[overflow-wrap:anywhere]">
                   <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
                     {s.title || s.url}
                   </a>
