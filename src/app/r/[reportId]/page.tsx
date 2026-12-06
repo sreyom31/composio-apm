@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { ReportClient } from "@/components/report/ReportClient";
 import { choicesFromPathId } from "@/lib/report/derive";
@@ -28,6 +29,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 async function ReportLoader({ params, searchParams }: Props) {
   const { reportId } = await params;
   const { path } = await searchParams;
+  // The store client reads the clock; render this part per request, not into the static shell.
+  await io();
   const report = await loadReport(reportId);
   if (!report) notFound();
   return <ReportClient report={toClientReport(report)} pathId={typeof path === "string" ? path : undefined} />;
