@@ -101,13 +101,10 @@ From the stress test: guides now say when Composio connects an app with an API k
 
 **Fixed since:** the API-key route (see section 2). Guides generated before the fix don't record Composio's auth methods, so they don't show the line until they're re-investigated. **Not fixed:** the Outlook timeout, which came from load: the same app completed alone in 4:26, so batch runs should use a concurrency of 2, which is `pnpm generate`'s default.
 
-## 4. Cold-reader test
-
-[Pending: one shared link sent to a developer who hasn't seen the project.]
-
-## 5. What we could not verify, and why
+## 4. What we could not verify, and why
 
 - **Provider review times** (Google verification and security assessment, Slack Marketplace): they take weeks and need a public product, domain and privacy policy. The guides show sourced ranges or "unknown".
 - **A second distinct user** on either attempt: we had one test account per provider.
 - **Composio's Slackbot toolkit**: we read its documented behaviour but didn't connect it.
 - **Apps behind partner programmes** (for example LinkedIn's Marketing Developer Platform): we can't apply for access, so those guides rest on documentation only.
+- **A reader from outside the project**: no developer who hadn't seen the project has followed a guide yet, so clarity rests on our own setup attempts.
