@@ -27,7 +27,13 @@ export function excerptAround(text: string, quote: string): string {
 /** At most this many model checks per run (most important first: requirement conditions, then costs, then steps). */
 export const MAX_CONDITION_CHECKS = 12;
 
-type Slot = { claim: Claim; remove: () => void };
+/** "step": a step's reason, which mixes advice with facts. "requirement": a condition, cost or rejection reason. */
+type Slot = { claim: Claim; kind: "step" | "requirement"; remove: () => void };
+
+const KIND_TEXT: Record<Slot["kind"], string> = {
+  step: "step (a step's reason: advice plus facts; judge only the facts it states)",
+  requirement: "requirement (a condition, cost or rejection reason)",
+};
 
 /** Stage 5 (model part): check the conditions on launch-critical claims against their sources. */
 export async function conditionCheck(
@@ -37,10 +43,11 @@ export async function conditionCheck(
 ): Promise<{ draft: ReportDraft; verdicts: ConditionVerdict[] }> {
   const out = structuredClone(draft);
   const slots: Slot[] = [];
-  const add = (claim: Claim | undefined, remove: () => void) => {
-    if (claim?.launchCritical && claim.evidence.some((e) => e.kind === "source")) slots.push({ claim, remove });
+  const add = (claim: Claim | undefined, remove: () => void, kind: Slot["kind"] = "requirement") => {
+    if (claim?.launchCritical && claim.evidence.some((e) => e.kind === "source")) slots.push({ claim, kind, remove });
   };
-  const stepSlot = (c: Claim) => add(c, () => (c.evidence = []));
+  // An unsupported step keeps its place but loses its evidence, so it reads as unverified.
+  const stepSlot = (c: Claim) => add(c, () => (c.evidence = []), "step");
   out.baseSteps.forEach((s) => stepSlot(s.why));
   for (const r of out.requirements) {
     add(r.condition, () => (r.condition = undefined));
@@ -64,7 +71,7 @@ export async function conditionCheck(
         const result = await generateText({
           model: deps.model,
           system: CONDITION_CHECK_PROMPT,
-          prompt: `STATEMENT: ${slot.claim.text}\nSTATED CONDITIONS: ${slot.claim.conditions ?? "(none)"}\n\nSOURCE ${src.id} (${src.url}) EXCERPT:\n${excerptAround(src.text, ev.quote)}`,
+          prompt: `KIND: ${KIND_TEXT[slot.kind]}\nSTATEMENT: ${slot.claim.text}\nSTATED CONDITIONS: ${slot.claim.conditions ?? "(none)"}\n\nSOURCE ${src.id} (${src.url}) EXCERPT:\n${excerptAround(src.text, ev.quote)}`,
           output: Output.object({ schema: VerdictSchema }),
           abortSignal: AbortSignal.timeout(30_000),
         });
@@ -72,7 +79,8 @@ export async function conditionCheck(
         verdicts.push({ claimText: slot.claim.text, verdict: v.verdict, correctedConditions: v.correctedConditions ?? undefined });
         if (v.verdict === "conditions-wrong" && v.correctedConditions) slot.claim.conditions = v.correctedConditions;
         if (v.verdict === "unsupported") {
-          unknowns.push({
+          // Steps are instructions, not open questions: only factual claims go to "couldn't establish".
+          if (slot.kind === "requirement") unknowns.push({
             question: slot.claim.text,
             why: "The cited source doesn't support this as stated.",
             howToSettle: "Confirm it with the provider's documentation or developer support.",

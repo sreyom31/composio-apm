@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { MockLanguageModelV4 } from "ai/test";
 import { conditionCheck, excerptAround } from "@/lib/pipeline/condition-check";
 import { ReportVersionSchema, type ReportDraft } from "@/lib/report/schema";
 import googleJson from "../../fixtures/google.json";
@@ -28,6 +29,36 @@ describe("conditionCheck", () => {
     const { draft: out } = await conditionCheck(draft, sources, { model });
     expect(out.requirements.find((r) => r.id === "restricted-assessment")!.condition).toBeUndefined();
     expect(out.unknowns.length).toBeGreaterThan(draft.unknowns.length);
+  });
+
+  test("an unsupported step reason loses its evidence but isn't listed as an open question", async () => {
+    const { model } = scriptedModel([verdict({ verdict: "unsupported", correctedConditions: null })]);
+    const { draft: out } = await conditionCheck(draft, sources, { model });
+    const stepTexts = [...draft.baseSteps, ...draft.requirements.flatMap((r) => r.steps)].map((s) => s.why.text);
+    const checkedStep = [...out.baseSteps, ...out.requirements.flatMap((r) => r.steps)].find(
+      (s, i) => [...draft.baseSteps, ...draft.requirements.flatMap((r) => r.steps)][i].why.launchCritical,
+    );
+    expect(checkedStep?.why.evidence).toEqual([]);
+    const added = out.unknowns.slice(draft.unknowns.length).map((u) => u.question);
+    expect(added.some((q) => stepTexts.includes(q))).toBe(false);
+  });
+
+  test("tells the checker whether it is reading a step's advice or a requirement", async () => {
+    const prompts: string[] = [];
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) => {
+        prompts.push(JSON.stringify(prompt));
+        return {
+          content: [{ type: "text", text: JSON.stringify({ verdict: "supported", correctedConditions: null }) }],
+          finishReason: { unified: "stop", raw: undefined },
+          usage: { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } },
+          warnings: [],
+        };
+      },
+    });
+    await conditionCheck(draft, sources, { model });
+    expect(prompts.some((p) => p.includes("KIND: step"))).toBe(true);
+    expect(prompts.some((p) => p.includes("KIND: requirement"))).toBe(true);
   });
 
   test("a failed check keeps the claim", async () => {

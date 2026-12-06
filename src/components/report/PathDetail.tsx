@@ -70,7 +70,7 @@ export function PathDetail({
         </span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Tile label="Your hands-on time" value={formatMinutes(path.handsOn)} />
+        <Tile label="Your hands-on time (our estimate)" value={formatMinutes(path.handsOn)} />
         <Tile label="Waiting on the provider" value={formatDays(path.wait)} />
         <Tile label="Cost" value={hasCost ? "Fees may apply" : "No fees found"} />
         <Tile label="Things that block you" value={String(path.blockers.length)} />

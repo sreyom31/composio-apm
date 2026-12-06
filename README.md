@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home.
 2. Read **Your route** at the top. It says what to do first, the first thing that will block you, and how you'll know it works. "Works" means a second user connects through your Composio auth config and the action succeeds.
 3. Use **Paths compared** to see how the effort changes with who uses your app, what it needs to do, and how many customers connect. Click a row to see its steps.
 4. Click any evidence label (**Tested**, **Documented**, **Community-reported**) to see the source and the exact quote.
-5. Paste an app that isn't in the library and watch the agent investigate it live in about 3 minutes.
+5. Paste an app that isn't in the library and watch the agent investigate it live in about 4 minutes.
 6. Use **Share** (the link keeps the path you chose) or **Copy as markdown** (for a ticket or a coding agent). Every guide is also available as JSON at `/api/guides/<app>.json`.
 
 ## How it works
@@ -103,6 +103,6 @@ _Filled in after the manual Google and Slack attempts and the stress test. See V
 
 - The live agent can't sign up for or log in to provider consoles, so live guides normally have no Tested claims. Only the verified guides do.
 - Pages that only render with JavaScript give our fetcher too little text. They're flagged and never cited, so evidence for those providers is thinner.
-- Time estimates come from documentation and dated developer posts, not measured averages.
+- Hands-on minutes are our estimate of the console work for each step; providers don't publish them. Waiting times come from documentation and dated developer posts, never from guesses: a review with no sourced duration shows as "unknown".
 - The Composio check depends on the toolkit slug matching. When it doesn't, the status shows as unknown, with a link to the directory.
 - There are no accounts: progress checkboxes are saved in your browser only.
