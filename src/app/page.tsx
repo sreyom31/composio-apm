@@ -6,22 +6,16 @@ import { GuideList } from "@/components/home/GuideList";
 import { OAuthExplainer } from "@/components/home/OAuthExplainer";
 import { SearchForm } from "@/components/home/SearchForm";
 import { loadTargets } from "@/lib/library";
-import type { ReportVersion } from "@/lib/report/schema";
-import { getStore } from "@/lib/store";
-import { loadSeeded } from "@/lib/store/seeded";
+import { allGuides } from "@/lib/report/guides";
 
 /** The example on the home page: the hand-checked Slack guide, whose road has all four stops. */
 const FEATURED_SLUG = "slack";
 
-/** Every saved guide: hand-checked ones, then the latest complete version the agent wrote for each other app. */
+/** Every saved guide, with the hand-checked Slack guide as the example on top. */
 async function Guides() {
   // The store client reads the clock; render this part per request.
   await io();
-  const seeded = loadSeeded();
-  const store = getStore();
-  const slugs = (await store.listSlugsWithVersions()).filter((s) => !seeded.some((g) => g.app.slug === s));
-  const generated = (await Promise.all(slugs.map((s) => store.latestForSlug(s)))).filter((v): v is ReportVersion => !!v && v.complete);
-  const guides = [...seeded, ...generated];
+  const guides = await allGuides();
   if (!guides.length) return <p className="text-sm text-zinc-500">No guides yet. Type any app above and watch the agent write the first one.</p>;
   const featured = guides.find((g) => g.app.slug === FEATURED_SLUG) ?? guides[0];
   const rest = guides.filter((g) => g.id !== featured.id);
@@ -34,9 +28,14 @@ async function Guides() {
             <h2 id="guides-h" className="text-sm font-medium text-zinc-900">
               {guides.length} guides ready now
             </h2>
-            <Link href="/library" className="text-sm text-zinc-700 underline underline-offset-4">
-              All 100 apps →
-            </Link>
+            <span className="flex gap-4 text-sm">
+              <Link href="/overview" className="text-zinc-700 underline underline-offset-4">
+                What they show →
+              </Link>
+              <Link href="/library" className="text-zinc-700 underline underline-offset-4">
+                All 100 apps →
+              </Link>
+            </span>
           </div>
           <GuideList guides={rest} />
         </section>

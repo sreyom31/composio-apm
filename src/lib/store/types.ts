@@ -37,6 +37,8 @@ export interface Store {
   saveVersion(v: ReportVersion): Promise<void>;
   getVersion(id: string): Promise<ReportVersion | null>;
   latestForSlug(slug: string): Promise<ReportVersion | null>;
+  /** Every saved version of an app (hand-checked ones included), newest first. */
+  versionsForSlug(slug: string): Promise<ReportVersion[]>;
   listSlugsWithVersions(): Promise<string[]>;
   putStage(runId: string, stage: string, value: unknown): Promise<void>;
   getStage<T>(runId: string, stage: string): Promise<T | null>;

@@ -7,6 +7,12 @@ const ACTIVE_TTL_S = 600;
 /** Upstash-backed store; mirrors the memory store's behaviour. */
 export function createRedisStore(redis: Redis, opts: StoreOptions = {}): Store {
   const seeded = () => opts.seeded?.() ?? [];
+  // The newest 20 stored versions plus any hand-checked ones, newest first.
+  const versionsForSlug = async (slug: string): Promise<ReportVersion[]> => {
+    const ids = await redis.zrange<string[]>(`slug:${slug}:versions`, 0, 19, { rev: true });
+    const stored = (await Promise.all(ids.map((id) => redis.get<ReportVersion>(`version:${id}`)))).filter((x): x is ReportVersion => Boolean(x));
+    return [...stored, ...seeded().filter((v) => v.app.slug === slug)].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  };
   return {
     async createRun(r) {
       await redis.set(`run:${r.id}`, r);
@@ -62,10 +68,9 @@ export function createRedisStore(redis: Redis, opts: StoreOptions = {}): Store {
       return (await redis.get<ReportVersion>(`version:${id}`)) ?? seeded().find((v) => v.id === id) ?? null;
     },
     async latestForSlug(slug) {
-      const ids = await redis.zrange<string[]>(`slug:${slug}:versions`, 0, 19, { rev: true });
-      const stored = (await Promise.all(ids.map((id) => redis.get<ReportVersion>(`version:${id}`)))).filter((x): x is ReportVersion => Boolean(x));
-      return canonical([...stored, ...seeded().filter((v) => v.app.slug === slug)]);
+      return canonical(await versionsForSlug(slug));
     },
+    versionsForSlug,
     async listSlugsWithVersions() {
       const stored = await redis.smembers("slugs");
       return [...new Set([...stored, ...seeded().map((v) => v.app.slug)])].sort();

@@ -53,6 +53,15 @@ describe.each(stores)("%s store contract", (_name, make) => {
     expect((await s.latestForSlug("gmail"))?.id).toBe("plain");
   });
 
+  test("versionsForSlug lists an app's saved versions, newest first", async () => {
+    const s = make();
+    await s.saveVersion(v("a", "2026-12-01T00:00:00Z"));
+    await s.saveVersion(v("c", "2026-12-03T00:00:00Z"));
+    await s.saveVersion(v("b", "2026-12-02T00:00:00Z"));
+    expect((await s.versionsForSlug("gmail")).map((x) => x.id)).toEqual(["c", "b", "a"]);
+    expect(await s.versionsForSlug("nothing")).toEqual([]);
+  });
+
   test("latest falls back to whatever exists", async () => {
     const s = make();
     await s.saveVersion(v("partial", "2026-12-03T00:00:00Z", { complete: false }));

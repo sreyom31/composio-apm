@@ -53,6 +53,9 @@ export function createMemoryStore(opts: StoreOptions = {}): Store {
     async latestForSlug(slug) {
       return canonical([...versions.values(), ...seeded()].filter((v) => v.app.slug === slug));
     },
+    async versionsForSlug(slug) {
+      return [...versions.values(), ...seeded()].filter((v) => v.app.slug === slug).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
     async listSlugsWithVersions() {
       return [...new Set([...versions.values(), ...seeded()].map((v) => v.app.slug))].sort();
     },

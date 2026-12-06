@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/report/format";
 import { chooseRoute } from "@/lib/report/route";
 import type { ReportVersion } from "@/lib/report/schema";
 import { GoalLine, type Goal, type GoalStatus } from "./ChangeIntent";
+import { GuideChanges, type ChangesSince } from "./GuideChanges";
 import { ReportView } from "./ReportView";
 import { Reinvestigate, ShareBar } from "./ShareBar";
 import { useProgress } from "./useProgress";
@@ -26,7 +27,7 @@ function describeChoices(report: ReportVersion, choices: Record<string, string>)
 }
 
 /** The interactive report page: path and goal in the URL, progress in the browser, share actions. */
-export function ReportClient({ report, pathId, goal: givenGoal, handChecked }: { report: ReportVersion; pathId?: string; goal?: string; handChecked?: HandChecked }) {
+export function ReportClient({ report, pathId, goal: givenGoal, handChecked, changes }: { report: ReportVersion; pathId?: string; goal?: string; handChecked?: HandChecked; changes?: ChangesSince }) {
   const paths = useMemo(() => computePaths(report), [report]);
   const defaultRoute = useMemo(() => chooseRoute(report), [report]);
   const pathGiven = Boolean(pathId && paths.some((p) => p.id === pathId));
@@ -98,7 +99,10 @@ export function ReportClient({ report, pathId, goal: givenGoal, handChecked }: {
       actions={() => <ShareBar report={report} pathId={current} goal={goal && goal.status !== "not-covered" ? goal.text : undefined} />}
       footer={<Reinvestigate report={report} />}
       notice={
-        handChecked && (
+        (handChecked || changes) && (
+          <>
+            {changes && <GuideChanges {...changes} />}
+            {handChecked && (
           <p data-testid="hand-checked-notice" className="rounded-lg border border-violet-200 bg-violet-50/60 px-4 py-3 text-sm text-zinc-800">
             The agent wrote this guide on its own. We also checked {report.app.name} by hand on {formatDate(handChecked.checkedAt)}
             {handChecked.corrections > 0 && <> and corrected {handChecked.corrections} {handChecked.corrections === 1 ? "thing" : "things"} the agent got wrong, which this guide may repeat</>}
@@ -107,6 +111,8 @@ export function ReportClient({ report, pathId, goal: givenGoal, handChecked }: {
               Open the hand-checked guide
             </Link>
           </p>
+            )}
+          </>
         )
       }
       goalLine={
