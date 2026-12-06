@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/report/format";
 import type { Correction } from "@/lib/report/schema";
 import { Section } from "./ui";
 
@@ -11,7 +12,7 @@ export function CorrectionsPanel({ corrections }: { corrections: Correction[] })
             <p><span className="text-zinc-500">The agent said:</span> {c.agentSaid}</p>
             <p><span className="text-zinc-500">We found:</span> {c.foundInstead}</p>
             <p className="text-zinc-500">
-              Basis: {c.basis.kind === "tested" ? `tested ${c.basis.at.slice(0, 10)} — ${c.basis.observed}` : `source ${c.basis.sourceId}: “${c.basis.quote}”`}
+              Basis: {c.basis.kind === "tested" ? `tested ${formatDate(c.basis.at)} — ${c.basis.observed}` : `source ${c.basis.sourceId}: “${c.basis.quote}”`}
             </p>
             <p><span className="text-zinc-500">Change:</span> {c.change}</p>
           </li>

@@ -47,6 +47,11 @@ describe("chooseRoute", () => {
     expect(chooseRoute(google).pathId).toBe("public.read-inbox");
   });
 
+  test("the assumption reads as one sentence: no capital mid-sentence, one full stop", () => {
+    const r = { ...google, assumedIntent: "Find, create, and update issues for the user." };
+    expect(chooseRoute(r).assumption).toBe("Assuming your agent will find, create, and update issues for the user.");
+  });
+
   test("states the assumption when no intent was given", () => {
     expect(chooseRoute(google).assumption?.startsWith("Assuming")).toBe(true);
     expect(chooseRoute(xero).assumption).toBeUndefined();
@@ -55,7 +60,7 @@ describe("chooseRoute", () => {
   test("finish line is verbatim", () => {
     expect(chooseRoute(google).finishLine).toBe(FINISH_LINE);
     expect(FINISH_LINE).toBe(
-      "You'll know it works when a second user (a different account or workspace) authorises through your Composio auth config and the action succeeds.",
+      "You'll know it works when a second user (a different account or workspace) authorizes through your Composio auth config and the action succeeds.",
     );
   });
 

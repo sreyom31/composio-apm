@@ -52,28 +52,34 @@ function Timeline({ steps }: { steps: Step[] }) {
 export function PathDetail({
   path,
   sources,
+  feeQuestionOpen,
   renderCheckbox,
   nextStepId,
 }: {
   path: Path;
   sources: SourceRecord[];
+  feeQuestionOpen?: boolean;
   renderCheckbox?: (step: Step) => ReactNode;
   nextStepId?: string;
 }) {
   const hasCost = path.requirements.some((r) => r.cost);
+  const agentSteps = path.steps.filter((s) => s.lane === "agent").length;
+  const name = path.label === "Any use" ? "" : path.label;
   return (
-    <Section id="detail" title={`Steps for: ${path.label}`}>
-      <div className="mb-1 flex items-center gap-2 text-sm text-zinc-600">
-        <DifficultyPill d={path.difficulty} />
-        <span>
-          {path.steps.filter((s) => s.lane === "agent").length} steps an agent can do, {path.steps.filter((s) => s.lane === "you").length} you take over
+    <Section
+      id="detail"
+      title={
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>Steps{name && <span className="font-normal text-zinc-600">: {name}</span>}</span>
+          <DifficultyPill d={path.difficulty} />
         </span>
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Tile label="Your hands-on time (our estimate)" value={formatMinutes(path.handsOn)} />
+      }
+    >
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Tile label="Your time (our estimate)" value={formatMinutes(path.handsOn)} />
         <Tile label="Waiting on the provider" value={formatDays(path.wait)} />
-        <Tile label="Cost" value={hasCost ? "Fees may apply" : "No fees found"} />
-        <Tile label="Things that block you" value={String(path.blockers.length)} />
+        <Tile label="Cost" value={hasCost ? "Fees may apply" : feeQuestionOpen ? "No fees found (one fee question open)" : "No fees found"} />
+        <Tile label="An agent can do" value={`${agentSteps} of ${path.steps.length} steps`} />
       </div>
       <Timeline steps={path.steps} />
       <ol className="mt-4 grid gap-2">

@@ -1,49 +1,87 @@
 import type { ReactNode } from "react";
+import type { Path } from "@/lib/report/derive";
+import { formatDays, formatMinutes } from "@/lib/report/format";
 import type { Route } from "@/lib/report/route";
-import { Section } from "./ui";
+import { DifficultyPill, Section } from "./ui";
 
-export function YourRoute({ route, changeIntent }: { route: Route; changeIntent?: ReactNode }) {
+function Effort({ path }: { path: Path }) {
+  const wait = formatDays(path.wait);
+  return (
+    <p className="mt-1 text-sm text-zinc-700">
+      <span className="font-medium text-zinc-900">{formatMinutes(path.handsOn)}</span> of your time ·{" "}
+      {wait === "none" ? "no wait for approval" : <><span className="font-medium text-zinc-900">{wait}</span> waiting for approval</>}
+    </p>
+  );
+}
+
+export function YourRoute({ route, path, appName, changeIntent, footer }: { route: Route; path?: Path; appName: string; changeIntent?: ReactNode; footer?: ReactNode }) {
+  const managed = route.case === "A";
+  const next = route.nextAction;
   return (
     <Section id="route" title="Your route">
-      <div className="rounded-xl border border-zinc-900/10 bg-zinc-50 p-5">
-        <p className="text-lg leading-snug font-medium text-zinc-900">{route.recommendation}</p>
+      <div data-testid="route-card" className="rounded-xl border border-zinc-900/10 bg-zinc-50 p-5 sm:p-6">
+        <p className="text-lg leading-snug font-medium text-zinc-900 sm:text-xl">{route.recommendation}</p>
         {route.assumption && (
           <p className="mt-2 text-sm text-zinc-600">
             {route.assumption} {changeIntent}
           </p>
         )}
-        {route.caution && <p className="mt-2 text-sm text-amber-900">{route.caution}</p>}
-        {route.keyQuestion && (
-          <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
-            <span className="font-medium">Answer this first:</span> {route.keyQuestion}
-          </p>
-        )}
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          {route.firstBlocker && (
-            <div>
-              <dt className="text-zinc-500">First thing that blocks you</dt>
-              <dd className="font-medium">{route.firstBlocker}</dd>
+
+        {path && (
+          <div className={managed ? "mt-5 grid gap-3 sm:grid-cols-2" : "mt-5"}>
+            {managed && (
+              <div className="rounded-lg border border-zinc-900 bg-white p-4">
+                <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Start now with Composio&apos;s app</p>
+                <p className="mt-1 text-sm text-zinc-700">
+                  <span className="font-medium text-zinc-900">About 10 min</span> · no OAuth app to register
+                </p>
+              </div>
+            )}
+            <div className="rounded-lg border border-zinc-200 bg-white p-4">
+              <p className="flex items-center justify-between gap-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">
+                <span>{managed ? `Your own ${appName} app, when you need it` : `Your ${appName} app`}</span>
+                <span className="tracking-normal normal-case">
+                  <DifficultyPill d={path.difficulty} />
+                </span>
+              </p>
+              <Effort path={path} />
+              {managed && (
+                <a href="#paths" className="mt-1 inline-block text-sm text-zinc-900 underline underline-offset-4">
+                  Compare your options ↓
+                </a>
+              )}
             </div>
-          )}
+          </div>
+        )}
+
+        {route.caution && <p className="mt-4 text-sm text-amber-900">{route.caution}</p>}
+
+        <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-zinc-500">Next action</dt>
-            <dd className="font-medium">
-              {route.nextAction.url ? (
-                <a href={route.nextAction.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                  {route.nextAction.title}
+            <p className="text-zinc-500">Do this first</p>
+            <p className="font-medium text-zinc-900">
+              {next.url ? (
+                <a href={next.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                  {next.title} ↗
                 </a>
               ) : (
-                route.nextAction.title
+                next.title
               )}
-            </dd>
+            </p>
           </div>
-        </dl>
-        <p className="mt-4 flex gap-2 text-sm text-emerald-900">
+          {route.firstBlocker && (
+            <div>
+              <p className="text-zinc-500">First thing that could slow you down</p>
+              <p className="font-medium text-zinc-900">{route.firstBlocker}</p>
+            </div>
+          )}
+        </div>
+        <p className="mt-4 flex gap-2 border-t border-zinc-200 pt-4 text-sm text-emerald-900">
           <span aria-hidden>✓</span>
           <span>{route.finishLine}</span>
         </p>
-        {route.launchNote && <p className="mt-2 text-sm text-zinc-600">{route.launchNote}</p>}
       </div>
+      {footer && <div className="mt-3">{footer}</div>}
     </Section>
   );
 }

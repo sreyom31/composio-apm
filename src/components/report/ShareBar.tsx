@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatDate } from "@/lib/report/format";
 import { toMarkdown } from "@/lib/report/markdown";
 import type { ReportVersion } from "@/lib/report/schema";
 
@@ -8,7 +9,6 @@ const btn = "rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font
 
 export function ShareBar({ report, pathId }: { report: ReportVersion; pathId: string }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const shareUrl = () => `${window.location.origin}/r/${report.id}?path=${encodeURIComponent(pathId)}`;
   const flash = (m: string) => {
     setMsg(m);
@@ -22,10 +22,22 @@ export function ShareBar({ report, pathId }: { report: ReportVersion; pathId: st
       <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(toMarkdown(report, pathId, shareUrl())); flash("Markdown copied"); }}>
         Copy as markdown
       </button>
+      {msg && <span role="status" className="text-sm text-zinc-600">{msg}</span>}
+    </div>
+  );
+}
+
+/** Starts a new paid, 4-minute investigation, so it lives in the footer, not next to Share. */
+export function Reinvestigate({ report }: { report: ReportVersion }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500">
+      <span>Providers change their rules. This guide was written on {formatDate(report.createdAt)}.</span>
       <button
         type="button"
-        className={btn}
         disabled={busy}
+        className="font-medium text-zinc-900 underline underline-offset-4 disabled:opacity-60"
         onClick={async () => {
           setBusy(true);
           const res = await fetch("/api/runs", {
@@ -36,12 +48,12 @@ export function ShareBar({ report, pathId }: { report: ReportVersion; pathId: st
           const body = await res.json().catch(() => ({}));
           setBusy(false);
           if (body.runId) window.location.assign(`/investigate/${body.runId}`);
-          else flash(res.status === 429 ? "Too many runs from you this hour. Try again later." : "Couldn't start a new investigation.");
+          else setMsg(res.status === 429 ? "Too many investigations from you this hour. Try again later." : "Couldn't start a new investigation.");
         }}
       >
-        Re-investigate
+        {busy ? "Starting…" : "Re-investigate now (about 4 min)"}
       </button>
-      {msg && <span role="status" className="text-sm text-zinc-600">{msg}</span>}
+      {msg && <span role="status">{msg}</span>}
     </div>
   );
 }

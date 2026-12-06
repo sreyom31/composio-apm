@@ -193,7 +193,7 @@ Always present. Contains:
 - **Assumption line** if no intent was given: "Assuming your agent reads and sends email for other people's accounts. Change". Change opens the intent field; the new intent is mapped onto the paths already researched (section 7.7), with no new investigation. If the intent needs something the research didn't cover, it offers "Re-investigate with this goal".
 - **First blocker** on that route, if any.
 - **One next action** with the exact place to do it.
-- **Finish line**: "You'll know it works when a second user (a different account or workspace) authorises through your Composio auth config and the action succeeds."
+- **Finish line**: "You'll know it works when a second user (a different account or workspace) authorizes through your Composio auth config and the action succeeds."
 - **Then, for launch**: one line on what remains before commercial distribution, linking to that path.
 
 How the recommendation is chosen:

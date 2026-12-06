@@ -4,7 +4,7 @@ import { DIFFICULTY_LABEL } from "@/lib/report/format";
 import type { Label } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 
-export function Section({ id, title, children, className }: { id: string; title: string; children: ReactNode; className?: string }) {
+export function Section({ id, title, children, className }: { id: string; title: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className={cn("scroll-mt-6", className)}>
       <h2 id={`${id}-h`} className="mb-3 text-lg font-semibold tracking-tight">
@@ -12,6 +12,22 @@ export function Section({ id, title, children, className }: { id: string; title:
       </h2>
       {children}
     </section>
+  );
+}
+
+/** Reference material: closed by default, one line that says what's inside. */
+export function Disclosure({ id, title, hint, children, open }: { id: string; title: string; hint?: string; children: ReactNode; open?: boolean }) {
+  return (
+    <details id={id} open={open} className="group scroll-mt-6 rounded-lg border border-zinc-200 bg-white">
+      <summary className="flex cursor-pointer list-none items-baseline gap-2 px-4 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="inline-block w-3 text-zinc-400 transition-transform group-open:rotate-90">
+          ›
+        </span>
+        <span className="font-medium text-zinc-900">{title}</span>
+        {hint && <span className="text-zinc-500">{hint}</span>}
+      </summary>
+      <div className="border-t border-zinc-200 px-4 py-4">{children}</div>
+    </details>
   );
 }
 
@@ -38,9 +54,30 @@ export const LABEL_TEXT: Record<Label, string> = {
   unverified: "Unverified",
 };
 
-export const LABEL_STYLE: Record<Label, string> = {
-  tested: "bg-violet-50 text-violet-800 ring-violet-200",
-  documented: "bg-sky-50 text-sky-800 ring-sky-200",
-  community: "bg-white text-zinc-700 ring-zinc-300",
-  unverified: "bg-zinc-50 text-zinc-500 ring-zinc-200 ring-dashed",
+export const LABEL_MEANING: Record<Label, string> = {
+  tested: "we did this ourselves and saw the result",
+  documented: "the provider's docs say so; we checked the quote word for word",
+  community: "from dated developer posts, not official docs",
+  unverified: "our reading of the docs, with no quote behind it yet",
 };
+
+/** Quiet text labels: colour on the word only, a dotted underline to show they open. */
+export const LABEL_STYLE: Record<Label, string> = {
+  tested: "text-violet-700 decoration-violet-300",
+  documented: "text-sky-700 decoration-sky-300",
+  community: "text-zinc-600 decoration-zinc-300",
+  unverified: "text-zinc-400 decoration-zinc-300",
+};
+
+export function LabelLegend() {
+  return (
+    <dl data-testid="label-legend" className="grid gap-1 text-xs text-zinc-600 sm:grid-cols-2">
+      {(Object.keys(LABEL_TEXT) as Label[]).map((l) => (
+        <div key={l}>
+          <dt className={cn("inline font-medium", LABEL_STYLE[l])}>{LABEL_TEXT[l]}</dt>
+          <dd className="inline">: {LABEL_MEANING[l]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

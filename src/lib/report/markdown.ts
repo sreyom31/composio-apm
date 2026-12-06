@@ -1,5 +1,5 @@
 import { choicesFromPathId } from "./derive";
-import { formatDays, formatMinutes } from "./format";
+import { formatDate, formatDays, formatMinutes } from "./format";
 import { chooseRoute, selectPath } from "./route";
 import type { ReportVersion } from "./schema";
 
@@ -10,7 +10,7 @@ export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string):
   const out: string[] = [];
   out.push(`# OAuth setup guide: ${r.app.name}`);
   out.push("");
-  out.push(`Version ${r.createdAt.slice(0, 10)} · ${reportUrl}`);
+  out.push(`Written ${formatDate(r.createdAt)} · ${reportUrl}`);
   out.push("");
   out.push("## Your route");
   out.push("");

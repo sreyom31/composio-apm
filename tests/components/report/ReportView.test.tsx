@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ReportView } from "@/components/report/ReportView";
 import { evidenceSummary } from "@/lib/report/derive";
 import { FINISH_LINE } from "@/lib/report/route";
@@ -13,28 +13,63 @@ const xero = ReportVersionSchema.parse(xeroJson);
 describe("ReportView", () => {
   test("shows sections in reading order", () => {
     render(<ReportView report={google} />);
-    const order = ["Your route", "Where this sits", "Paths compared", "What blocks you", "What we couldn't establish"];
+    const order = ["Your route", "Your own Google (Gmail) app", "Steps", "What could slow you down", "What we couldn't establish"];
     const headings = screen.getAllByRole("heading").map((h) => h.textContent ?? "");
     const idx = order.map((t) => headings.findIndex((h) => h.startsWith(t)));
     expect(idx.every((i) => i >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
   });
 
-  test("evidence strip shows the counts", () => {
+  test("one plain trust line replaces the coloured counts, below the answer", () => {
     render(<ReportView report={google} />);
     const s = evidenceSummary(google);
-    const strip = screen.getByTestId("evidence-strip");
-    expect(strip).toHaveTextContent(`${s.documented} documented`);
-    expect(strip).toHaveTextContent(`${s.community} community`);
-    expect(strip).toHaveTextContent(`${s.unknown} couldn't establish`);
+    const line = screen.getByTestId("trust-line");
+    expect(line).toHaveTextContent(`${s.documented} statements from the provider's docs`);
+    expect(line).toHaveTextContent(`${google.unknowns.length} open question`);
+    expect(screen.queryByTestId("evidence-strip")).not.toBeInTheDocument();
   });
 
-  test("outgrow panel only appears when Composio manages the app", () => {
+  test("the label legend explains all four labels, Unverified included", () => {
+    render(<ReportView report={google} />);
+    const legend = screen.getByTestId("label-legend");
+    for (const l of ["Tested", "Documented", "Community-reported", "Unverified"]) expect(legend).toHaveTextContent(l);
+  });
+
+  test("route card shows both the managed start and your own app's effort when Composio manages the app", () => {
+    render(<ReportView report={google} />);
+    const card = screen.getByTestId("route-card");
+    expect(card).toHaveTextContent("Start now with Composio's app");
+    expect(card).toHaveTextContent("Your own Google (Gmail) app");
+  });
+
+  test("outgrow reasons only appear when Composio manages the app", () => {
     const { unmount } = render(<ReportView report={google} />);
-    expect(screen.queryByRole("heading", { name: /outgrow/i })).toBeInTheDocument();
+    expect(screen.getByText(/When you'd want your own app/)).toBeInTheDocument();
     unmount();
     render(<ReportView report={xero} />);
-    expect(screen.queryByRole("heading", { name: /outgrow/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/When you'd want your own app/)).not.toBeInTheDocument();
+  });
+
+  test("reference material is collapsed", () => {
+    const { container } = render(<ReportView report={google} />);
+    const summaries = [...container.querySelectorAll("details:not([open]) > summary")].map((s) => s.textContent ?? "");
+    for (const t of ["How the pieces fit", "Registration sheet", "Sources"]) expect(summaries.some((x) => x.includes(t))).toBe(true);
+  });
+
+  test("picking an answer to an option question switches the steps", () => {
+    render(<ReportView report={google} />);
+    const group = screen.getByRole("group", { name: "Who will use it" });
+    fireEvent.click(within(group).getByRole("button", { name: /Testing/ }));
+    expect(screen.getByRole("heading", { name: /^Steps/ })).toHaveTextContent("Testing");
+  });
+
+  test("a path with nothing to say about slow-downs doesn't list empty items", () => {
+    const noBody: ReportVersion = {
+      ...google,
+      requirements: google.requirements.map((r) => ({ ...r, condition: undefined, cost: undefined, rejectionReasons: undefined })),
+    };
+    const { container } = render(<ReportView report={noBody} />);
+    expect(container.querySelector("#blocks li")).toBeNull();
   });
 
   test("never shows internal terms", () => {

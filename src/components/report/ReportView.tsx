@@ -6,8 +6,8 @@ import { chooseRoute } from "@/lib/report/route";
 import type { ReportVersion, Step } from "@/lib/report/schema";
 import { BlockersPlaybook } from "./BlockersPlaybook";
 import { CorrectionsPanel } from "./CorrectionsPanel";
-import { EvidenceSection } from "./EvidenceSection";
-import { Header } from "./Header";
+import { OpenQuestions, SourcesList } from "./EvidenceSection";
+import { Header, TrustLine } from "./Header";
 import { OutgrowPanel } from "./OutgrowPanel";
 import { PathDetail } from "./PathDetail";
 import { PathsCompared } from "./PathsCompared";
@@ -21,51 +21,98 @@ export type ReportViewProps = {
   onPathChange?: (pathId: string) => void;
   actions?: (ctx: { path: Path }) => ReactNode;
   changeIntent?: ReactNode;
+  footer?: ReactNode;
   renderCheckbox?: (step: Step, path: Path) => ReactNode;
   nextStepId?: (path: Path) => string | undefined;
   draft?: boolean;
 };
 
-export function ReportView({ report, pathId, onPathChange, actions, changeIntent, renderCheckbox, nextStepId, draft }: ReportViewProps) {
+/** Options whose value is the same in every combination a path covers. */
+function fixedChoices(path: Path): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(path.combos[0] ?? {})) if (path.combos.every((c) => c[k] === v)) out[k] = v;
+  return out;
+}
+
+const FEE_QUESTION = /\b(fee|fees|cost|price|pricing|charge)\b/i;
+
+export function ReportView({ report, pathId, onPathChange, actions, changeIntent, footer, renderCheckbox, nextStepId, draft }: ReportViewProps) {
   const paths = useMemo(() => computePaths(report), [report]);
   const recommended = useMemo(() => chooseRoute(report), [report]);
-  const [selectedId, setSelectedId] = useState(pathId && paths.some((p) => p.id === pathId) ? pathId : recommended.pathId);
+  const goalPath = paths.find((p) => pathMatches(p, report.defaultChoices));
+  const initial = paths.find((p) => p.id === pathId) ?? paths.find((p) => p.id === recommended.pathId) ?? paths[0];
+  const [selectedId, setSelectedId] = useState(initial?.id);
+  const [choices, setChoices] = useState<Record<string, string>>(() =>
+    initial ? { ...initial.combos[0], ...(pathMatches(initial, report.defaultChoices) ? report.defaultChoices : {}) } : {},
+  );
   const path = paths.find((p) => p.id === selectedId) ?? paths[0];
   const route = useMemo(() => chooseRoute(report, path?.combos[0]), [report, path]);
+  const managed = route.case === "A";
+  const app = report.app.name;
+
   const select = (id: string) => {
+    const p = paths.find((x) => x.id === id);
+    if (!p) return;
     setSelectedId(id);
+    setChoices((c) => ({ ...c, ...fixedChoices(p) }));
     onPathChange?.(id);
   };
-  const managed = route.case === "A";
+  const choose = (optionId: string, choiceId: string) => {
+    const next = { ...choices, [optionId]: choiceId };
+    const p = paths.find((x) => pathMatches(x, next)) ?? paths.find((x) => pathMatches(x, { [optionId]: choiceId }));
+    setChoices(next);
+    if (p) {
+      setSelectedId(p.id);
+      onPathChange?.(p.id);
+    }
+  };
 
   return (
-    <article className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6">
-      <Header report={report} draft={draft} actions={path && actions?.({ path })} />
-      <YourRoute route={route} changeIntent={changeIntent} />
-      <WhereThisSits report={report} route={route} />
-      {managed && <OutgrowPanel report={report} />}
+    <article className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-5">
+        <Header report={report} draft={draft} actions={path && actions?.({ path })} />
+        <YourRoute route={route} path={managed ? (goalPath ?? path) : path} appName={app} changeIntent={changeIntent} footer={<TrustLine report={report} draft={draft} />} />
+      </div>
       {path && (
         <>
           <PathsCompared
+            title={managed ? `Your own ${app} app` : "Your situation"}
+            intro={
+              <>
+                {managed && <OutgrowPanel report={report} />}
+                <p className="mb-4 text-sm text-zinc-600">
+                  {managed ? `If you register your own ${app} app, the work depends on your answers below.` : "The work depends on your answers below."}
+                  {report.keyQuestion && <> The one that matters most: {report.keyQuestion}</>}
+                </p>
+              </>
+            }
+            options={report.options}
+            choices={choices}
             paths={paths}
             selectedId={path.id}
-            recommendedId={paths.find((p) => pathMatches(p, report.defaultChoices))?.id ?? recommended.pathId}
-            title={managed ? "Paths compared: your own app, when you need it" : "Paths compared"}
+            recommendedId={goalPath?.id ?? recommended.pathId}
             recommendedLabel={managed ? "Matches your goal" : "Recommended"}
+            onChoose={choose}
             onSelect={select}
           />
           <PathDetail
             path={path}
             sources={report.sources}
+            feeQuestionOpen={report.unknowns.some((u) => FEE_QUESTION.test(u.question))}
             renderCheckbox={renderCheckbox ? (s) => renderCheckbox(s, path) : undefined}
             nextStepId={nextStepId?.(path)}
           />
           <BlockersPlaybook requirements={path.requirements} sources={report.sources} />
         </>
       )}
-      <RegistrationSheet report={report} />
+      <OpenQuestions report={report} />
       {report.corrections && report.corrections.length > 0 && <CorrectionsPanel corrections={report.corrections} />}
-      <EvidenceSection report={report} />
+      <div className="grid gap-2">
+        <WhereThisSits report={report} route={route} />
+        <RegistrationSheet report={report} managed={managed} />
+        <SourcesList report={report} />
+      </div>
+      {footer && <footer className="border-t border-zinc-200 pt-4 print:hidden">{footer}</footer>}
     </article>
   );
 }

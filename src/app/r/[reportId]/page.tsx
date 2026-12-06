@@ -15,13 +15,17 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { reportId } = await params;
   const { path } = await searchParams;
   const report = await loadReport(reportId);
-  if (!report) return { title: "Report not found" };
+  if (!report) return { title: "Guide not found" };
   const choices = typeof path === "string" ? choicesFromPathId(report, path) : undefined;
   const p = selectPath(report, choices);
   const route = chooseRoute(report, p.combos[0]);
   const wait = formatDays(p.wait);
+  const own = `${DIFFICULTY_LABEL[p.difficulty].toLowerCase()}, ${formatMinutes(p.handsOn)} of your time, ${wait === "none" ? "no wait for approval" : `${wait} waiting`}`;
   return {
-    title: `${report.app.name} OAuth setup: ${DIFFICULTY_LABEL[p.difficulty]} — ${formatMinutes(p.handsOn)} hands-on, ${wait === "none" ? "no wait for approval" : `${wait} waiting`}`,
+    title:
+      route.case === "A"
+        ? `${report.app.name} OAuth setup: start today on Composio's app (own app: ${own})`
+        : `${report.app.name} OAuth setup: ${own}`,
     description: route.recommendation,
   };
 }
@@ -38,7 +42,7 @@ async function ReportLoader({ params, searchParams }: Props) {
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="mx-auto max-w-5xl px-6 py-12 text-sm text-zinc-500">Loading report…</p>}>
+    <Suspense fallback={<p className="mx-auto max-w-5xl px-6 py-12 text-sm text-zinc-500">Loading guide…</p>}>
       <ReportLoader {...props} />
     </Suspense>
   );

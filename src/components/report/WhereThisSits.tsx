@@ -2,9 +2,9 @@ import type { Route } from "@/lib/report/route";
 import type { ReportVersion } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 import { Term } from "./Term";
-import { Section } from "./ui";
+import { Disclosure } from "./ui";
 
-/** The three layers, with the one that needs work highlighted (spec 6.3). */
+/** The three layers, with the one you work on next highlighted (spec 6.3). */
 export function WhereThisSits({ report, route }: { report: ReportVersion; route: Route }) {
   const managed = route.case === "A";
   const app = report.app.name;
@@ -19,7 +19,7 @@ export function WhereThisSits({ report, route }: { report: ReportVersion; route:
       title: <>Your Composio <Term id="auth-config">auth config</Term></>,
       where: "In Composio",
       line: managed ? "Create one using Composio's managed app." : "Paste your client ID and secret here.",
-      active: true,
+      active: managed,
     },
     {
       title: <>Your users&apos; connections</>,
@@ -29,25 +29,22 @@ export function WhereThisSits({ report, route }: { report: ReportVersion; route:
     },
   ];
   return (
-    <Section id="where" title="Where this sits">
+    <Disclosure id="where" title="How the pieces fit" hint="your OAuth app, your Composio auth config, your users' connections">
       <ol className="grid gap-2 sm:grid-cols-3">
         {layers.map((l, i) => (
           <li
             key={i}
-            className={cn(
-              "relative rounded-lg border p-3 text-sm",
-              l.active ? "border-zinc-900 bg-white shadow-sm" : "border-zinc-200 bg-zinc-50 text-zinc-600",
-            )}
+            className={cn("rounded-lg border p-3 text-sm", l.active ? "border-zinc-900 bg-white" : "border-zinc-200 bg-zinc-50 text-zinc-600")}
           >
             <p className="text-xs text-zinc-500">
               {i + 1}. {l.where}
             </p>
             <p className="font-medium text-zinc-900">{l.title}</p>
             <p className="mt-1">{l.line}</p>
-            {l.active && <p className="mt-2 text-xs font-medium text-zinc-900">Needs work</p>}
+            {l.active && <p className="mt-2 text-xs font-medium text-zinc-900">Your next step</p>}
           </li>
         ))}
       </ol>
-    </Section>
+    </Disclosure>
   );
 }

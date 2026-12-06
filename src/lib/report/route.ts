@@ -1,8 +1,9 @@
 import { computePaths, labelOf, pathMatches, type Path } from "./derive";
+import { asClause } from "./format";
 import type { Claim, ReportVersion } from "./schema";
 
 export const FINISH_LINE =
-  "You'll know it works when a second user (a different account or workspace) authorises through your Composio auth config and the action succeeds.";
+  "You'll know it works when a second user (a different account or workspace) authorizes through your Composio auth config and the action succeeds.";
 
 export type Route = {
   case: "A" | "A2" | "B" | "no-oauth" | "unconfirmed";
@@ -49,7 +50,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     pathId: path.id,
     finishLine: FINISH_LINE,
     keyQuestion: r.keyQuestion,
-    assumption: !r.intent && r.assumedIntent ? `Assuming your agent will: ${r.assumedIntent}.` : undefined,
+    assumption: !r.intent && r.assumedIntent ? `Assuming your agent will ${asClause(r.assumedIntent)}.` : undefined,
   };
 
   const publicPaths = paths.filter((p) => p.choices.audience !== "testing");

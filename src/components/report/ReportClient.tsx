@@ -6,7 +6,7 @@ import { chooseRoute } from "@/lib/report/route";
 import type { ReportVersion } from "@/lib/report/schema";
 import { ChangeIntent } from "./ChangeIntent";
 import { ReportView } from "./ReportView";
-import { ShareBar } from "./ShareBar";
+import { Reinvestigate, ShareBar } from "./ShareBar";
 import { useProgress } from "./useProgress";
 
 /** The interactive report page: path in the URL, progress in the browser, share actions. */
@@ -32,6 +32,7 @@ export function ReportClient({ report, pathId }: { report: ReportVersion; pathId
         setUrl(id);
       }}
       actions={() => <ShareBar report={report} pathId={current} />}
+      footer={<Reinvestigate report={report} />}
       changeIntent={
         <ChangeIntent
           reportId={report.id}

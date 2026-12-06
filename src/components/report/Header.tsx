@@ -1,29 +1,68 @@
 import type { ReactNode } from "react";
 import { evidenceSummary } from "@/lib/report/derive";
+import { formatDate } from "@/lib/report/format";
 import type { ReportVersion } from "@/lib/report/schema";
-
-const COMPOSIO_TEXT = { yes: "Composio-managed", no: "Bring your own app", unknown: "Composio status unknown" } as const;
+import { LabelLegend } from "./ui";
 
 export function Header({ report, actions, draft }: { report: ReportVersion; actions?: ReactNode; draft?: boolean }) {
-  const s = evidenceSummary(report);
   return (
-    <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{draft ? "Guide being written" : "OAuth readiness report"}</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{report.app.name}</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          {report.app.domain} · version of {report.createdAt.slice(0, 10)} · {COMPOSIO_TEXT[report.composio.managed]} ·{" "}
-          {draft ? "draft, still being checked" : `${report.confidence} confidence`}{!draft && !report.complete && " · incomplete run"}
-          {report.seeded && " · verified guide"}
-        </p>
-        <p data-testid="evidence-strip" className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          <span className="text-violet-800">{s.tested} tested</span>
-          <span className="text-sky-800">{s.documented} documented</span>
-          <span className="text-zinc-700">{s.community} community</span>
-          <span className="text-zinc-500">{s.unknown} couldn&apos;t establish</span>
+        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{draft ? "Guide being written" : "OAuth setup guide"}</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{report.app.name}</h1>
+        <p className="mt-1 text-sm text-zinc-500">
+          {report.app.domain} · {formatDate(report.createdAt)}
+          {report.seeded && " · checked by hand"}
+          {!draft && !report.complete && " · partial guide: the investigation stopped early"}
         </p>
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2 print:hidden">{actions}</div>}
     </header>
+  );
+}
+
+const CONFIDENCE_TEXT = {
+  high: "every key step on this route has a source",
+  medium: "most key steps on this route have a source",
+  low: "several key steps on this route have no quote behind them yet",
+} as const;
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** How much to trust the guide, in one plain line under the answer. */
+export function TrustLine({ report, draft }: { report: ReportVersion; draft?: boolean }) {
+  const s = evidenceSummary(report);
+  const open = report.unknowns.length;
+  const unverified = Math.max(0, s.unknown - open);
+  const parts = [
+    `Based on ${plural(s.documented, "statement")} from the provider's docs${s.community ? ` and ${s.community} from developer posts` : ""}.`,
+    s.tested ? `${s.tested} tested by us.` : "Nothing tested by us yet.",
+    unverified ? `${unverified} rest on our reading only.` : "",
+  ].filter(Boolean);
+  return (
+    <div className="text-sm text-zinc-600">
+      <p data-testid="trust-line">
+        {parts.join(" ")}{" "}
+        {open > 0 && (
+          <a href="#unknowns" className="text-zinc-900 underline underline-offset-4">
+            {plural(open, "open question")} ↓
+          </a>
+        )}
+        <br />
+        {draft ? (
+          "Draft: still being checked."
+        ) : (
+          <>
+            Confidence: <span className="font-medium text-zinc-900">{report.confidence}</span>, {CONFIDENCE_TEXT[report.confidence]}.
+          </>
+        )}
+      </p>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-zinc-500 underline decoration-dotted underline-offset-4">What the labels mean</summary>
+        <div className="mt-2">
+          <LabelLegend />
+        </div>
+      </details>
+    </div>
   );
 }
