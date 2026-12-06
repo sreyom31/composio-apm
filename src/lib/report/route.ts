@@ -149,7 +149,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     r.composio.managed === "yes"
       ? `Composio has a managed app for ${app}, but it can't do what you need. You need your own.`
       : r.composio.managed === "no"
-        ? `You need your own ${app} OAuth app; Composio has no managed app for it.`
+        ? `You need your own ${app} OAuth app.`
         : `We couldn't confirm whether Composio runs a managed app for ${app} (check Composio's managed-auth directory). If it doesn't, you need your own OAuth app.`;
   return {
     ...base,
@@ -216,7 +216,7 @@ export function earlyVerdict(app: string, composio: { managed: "yes" | "no" | "u
   return {
     headline:
       composio.managed === "no"
-        ? `You'll need your own ${app} OAuth app: Composio has no managed app for it.`
+        ? `You'll need your own ${app} OAuth app.`
         : `We couldn't confirm whether Composio runs a managed OAuth app for ${app}. If it doesn't, you'll need your own.`,
     pending: `Still to come: the steps, how long they take, and whether ${app} reviews apps before launch.`,
   };

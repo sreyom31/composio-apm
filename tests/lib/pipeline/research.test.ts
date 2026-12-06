@@ -28,7 +28,52 @@ describe("runResearch", () => {
     );
     expect(r.fetches).toBe(25);
     expect(r.registry.size).toBe(25);
-    expect(events.some((e) => e.type === "warning" && /budget/i.test(e.message))).toBe(true);
+    // Reaching the limit is the normal end of reading: reported once, as progress, not as a warning.
+    const limit = events.filter((e) => /Read 25 pages, the most one investigation reads/.test(e.message));
+    expect(limit).toHaveLength(1);
+    expect(limit[0].type).toBe("stage");
+    expect(events.some((e) => e.type === "warning")).toBe(false);
+  });
+
+  test("pages that come back empty don't use up the reading budget", async () => {
+    const events: { type: string; message: string }[] = [];
+    // Ten empty pages first, then thirty good ones: all 25 of the budget should still be read.
+    const calls = Array.from({ length: 40 }, (_, i) => call("fetchPage", { url: `https://x.test/${i < 10 ? "empty" : "ok"}/${i}`, kind: "official" }, `c${i}`));
+    const { model } = scriptedModel([calls, [text("done")]]);
+    const r = await runResearch(
+      { app, composio },
+      {
+        model,
+        fetchPage: async (u) => (u.includes("/empty/") ? { ...page(u), text: "", thin: true } : page(u)),
+        onEvent: (e) => events.push(e),
+        budget: { searches: 10, fetches: 25, ms: 10_000 },
+      },
+    );
+    expect(r.registry.size).toBe(25);
+    expect(r.fetches).toBe(25);
+    expect(events.filter((e) => e.message.startsWith("Page had no readable text")).length).toBe(10);
+  });
+
+  test("a site that keeps returning empty pages can't hold the run: attempts are capped", async () => {
+    const events: { type: string; message: string }[] = [];
+    const calls = Array.from({ length: 60 }, (_, i) => call("fetchPage", { url: `https://x.test/empty/${i}`, kind: "official" }, `c${i}`));
+    const { model } = scriptedModel([calls, [text("done")]]);
+    let asked = 0;
+    const r = await runResearch(
+      { app, composio },
+      {
+        model,
+        fetchPage: async (u) => {
+          asked++;
+          return { ...page(u), text: "", thin: true };
+        },
+        onEvent: (e) => events.push(e),
+        budget: { searches: 10, fetches: 25, ms: 10_000 },
+      },
+    );
+    expect(asked).toBe(40);
+    expect(r.fetches).toBe(0);
+    expect(events.some((e) => /too many others came back empty/.test(e.message))).toBe(true);
   });
 
   test("time budget returns what it has without throwing", async () => {

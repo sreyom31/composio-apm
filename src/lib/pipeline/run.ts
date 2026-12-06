@@ -126,7 +126,7 @@ export async function runPipeline(runId: string, input: RunInput, deps: RunDeps)
         state.composio.managed === "yes"
           ? `Composio already runs a managed OAuth app for ${state.app.name}.`
           : state.composio.managed === "no"
-            ? `Composio has no managed OAuth app for ${state.app.name}, so you'll need your own.`
+            ? `You'll need your own ${state.app.name} OAuth app.`
             : `Couldn't confirm whether Composio manages ${state.app.name}.`,
       data: { composio: state.composio },
     });

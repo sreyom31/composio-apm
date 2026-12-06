@@ -61,7 +61,9 @@ describe("Room", () => {
     render(<Room runId="run_live" />);
     await emit(found("no"));
     const card = screen.getByTestId("early-answer");
-    expect(card).toHaveTextContent("You'll need your own Miro OAuth app: Composio has no managed app for it.");
+    expect(card).toHaveTextContent("You'll need your own Miro OAuth app.");
+    // When Composio has no managed app, the answer is about the developer's own app and says nothing of Composio's.
+    expect(card).not.toHaveTextContent(/managed/i);
     expect(within(card).queryByTestId("first-action")).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });

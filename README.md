@@ -23,7 +23,7 @@ A run has six stages. Each one saves its output and progress events to Redis, so
 
 1. **Resolve.** Clean up the input and find the product and its domain.
 2. **Composio check.** Code reads `composio_managed_auth_schemes` from Composio's toolkit API. If Composio already runs an OAuth app, the guide opens with "start today with the managed app" and explains when you'd outgrow it.
-3. **Research.** A model works through the provider's docs, policies, pricing and developer forums using web search and our own page fetcher. It has a budget of 10 searches and 25 pages. Every page it reads goes into a source registry (S1, S2, …), and only those pages can be cited.
+3. **Research.** A model works through the provider's docs, policies, pricing and developer forums using web search and our own page fetcher. It has a budget of 10 searches and 25 pages. Pages that come back with no readable text don't count against the 25. Every page it reads goes into a source registry (S1, S2, …), and only those pages can be cited.
 4. **Write the guide.** A model turns the research into structured data, validated by a Zod schema. It produces:
    - the options that change the work (audience, capability, scale)
    - the steps every path needs
@@ -129,7 +129,7 @@ Details in [VERIFICATION.md](VERIFICATION.md).
 - Hands-on minutes are our estimate of the console work for each step; providers don't publish them. Waiting times come from documentation and dated developer posts, never from guesses: a step that waits on someone with no sourced duration is counted and named as having "no set timeline", and left out of the total.
 - A goal is matched to a guide's existing paths, not researched afresh, and the matcher assumes a public launch. "Pilot with two customers" still lands on the public path unless you pick the pilot yourself.
 - Only the Slack guide has hand-written customer notes. Every other guide shows the lines code can derive: the consent-screen name when Composio's app is the start, and what a full public launch adds.
-- The Composio check depends on the toolkit slug matching. When it doesn't, the status shows as unknown, with a link to the directory.
+- The Composio check looks a toolkit up by slug, then by name in Composio's catalogue. An app Composio has no toolkit for (Apple, for example) is treated as "you need your own OAuth app", and the guide says nothing about a managed app. "Couldn't confirm" now appears only when Composio's API can't be reached. For an app with no Composio toolkit at all, the guide's steps still mention a Composio auth config, which that app can't use.
 - There are no accounts: progress checkboxes are saved in your browser only.
 - The API-key note comes from Composio's toolkit data, so it only appears for apps Composio has a toolkit for. Guides generated before 6 Dec 2026 don't have the data and show it only after they're re-investigated.
 - Only Gmail and Slack are checked by hand. For Slack we tested Composio's `slack` toolkit (acts as the user), not its Slackbot toolkit (posts as a bot). The test read a channel; it did not post.

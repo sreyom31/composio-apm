@@ -12,9 +12,18 @@ import { RESEARCH_PROMPT } from "./prompts/research";
 import { SourceRegistry } from "./registry";
 import type { ResolvedApp } from "./resolve";
 
-export type ResearchEvent = { type: "source" | "finding" | "warning"; message: string; data?: unknown };
+export type ResearchEvent = { type: "source" | "finding" | "warning" | "stage"; message: string; data?: unknown };
 export type ResearchBudget = { searches: number; fetches: number; ms: number };
 export const DEFAULT_RESEARCH_BUDGET: ResearchBudget = { searches: 10, fetches: 25, ms: 150_000 };
+/** Extra page requests allowed beyond the budget for pages that come back with no readable text. */
+export const UNREADABLE_ALLOWANCE = 15;
+
+/** What the log says when the reading stops at its limit. */
+export function pageLimitMessage(read: number, limit: number): string {
+  return read >= limit
+    ? `Read ${read} pages, the most one investigation reads. Writing the guide from those.`
+    : `Read ${read} pages; too many others came back empty to keep trying. Writing the guide from those.`;
+}
 
 export type ResearchResult = {
   notes: string;
@@ -80,8 +89,12 @@ export async function runResearch(
   const registry = new SourceRegistry();
   const findings: string[] = [];
   let fetches = 0;
+  let attempts = 0;
   let searches = 0;
   let warnedFetch = false;
+  // Pages that come back empty don't use up the reading budget, but the agent can't retry them forever.
+  const maxAttempts = budget.fetches + UNREADABLE_ALLOWANCE;
+  const inflight = new Set<Promise<unknown>>();
 
   const tools: ToolSet = {
     fetchPage: tool({
@@ -92,21 +105,38 @@ export async function runResearch(
         postedAt: z.string().optional().describe("YYYY-MM-DD for community posts"),
       }),
       execute: async ({ url, kind, postedAt }) => {
-        if (fetches >= budget.fetches) {
-          if (!warnedFetch) deps.onEvent({ type: "warning", message: "Page fetch budget used up; finishing with what we have." });
+        // The model asks for several pages at once. A slot is taken before the request and given back if the
+        // page comes back empty, so a call that finds the budget full first waits to see whether one frees up.
+        while ((fetches >= budget.fetches || attempts >= maxAttempts) && inflight.size) await Promise.allSettled([...inflight]);
+        if (fetches >= budget.fetches || attempts >= maxAttempts) {
+          // Reaching the limit is how a run normally ends its reading, so it is reported as progress, not as a warning.
+          if (!warnedFetch) deps.onEvent({ type: "stage", message: pageLimitMessage(fetches, budget.fetches) });
           warnedFetch = true;
-          return { error: "fetch budget used up" };
+          return { error: "page limit reached; write up what you have" };
         }
+        attempts++;
         fetches++;
-        const original = originalUrl(url);
-        const page = { ...(await deps.fetchPage(url)), url: original };
-        const rec = registry.add(page, kind === "official" && isOfficialUrl(original, input.app) ? "official" : "community", postedAt);
-        if (!rec) {
-          deps.onEvent({ type: "warning", message: `Page had no readable text: ${url}` });
-          return { error: "page had no readable text (it may need JavaScript); try another page" };
+        const read = (async () => {
+          const original = originalUrl(url);
+          const page = { ...(await deps.fetchPage(url)), url: original };
+          const rec = registry.add(page, kind === "official" && isOfficialUrl(original, input.app) ? "official" : "community", postedAt);
+          if (!rec) {
+            fetches--;
+            deps.onEvent({ type: "warning", message: `Page had no readable text: ${url}` });
+            return { error: "page had no readable text (it may need JavaScript); try another page" };
+          }
+          deps.onEvent({ type: "source", message: `Read ${page.title || original}`, data: { id: rec.id, url: original, kind: rec.kind } });
+          return { sourceId: rec.id, title: page.title, excerpt: page.text.slice(0, 6000) };
+        })();
+        inflight.add(read);
+        try {
+          return await read;
+        } catch (e) {
+          fetches--;
+          throw e;
+        } finally {
+          inflight.delete(read);
         }
-        deps.onEvent({ type: "source", message: `Read ${page.title || original}`, data: { id: rec.id, url: original, kind: rec.kind } });
-        return { sourceId: rec.id, title: page.title, excerpt: page.text.slice(0, 6000) };
       },
     }),
     reportFinding: tool({

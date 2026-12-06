@@ -36,7 +36,7 @@ describe("pages the agent couldn't read", () => {
       { seq: 2, at: "2026-12-06T10:00:01Z", type: "warning", message: "Page had no readable text: https://www.reddit.com/r/miro/a/" },
       { seq: 3, at: "2026-12-06T10:00:02Z", type: "finding", message: "Review takes 8 to 12 weeks", data: { sourceIds: ["S1"] } },
       { seq: 4, at: "2026-12-06T10:00:03Z", type: "warning", message: "Page had no readable text: https://help.miro.com/b" },
-      { seq: 5, at: "2026-12-06T10:00:04Z", type: "warning", message: "Page fetch budget used up; finishing with what we have." },
+      { seq: 5, at: "2026-12-06T10:00:04Z", type: "warning", message: "Research time budget reached; writing the guide from what we found." },
     ];
     render(<Feed events={run} />);
     const folded = screen.getByTestId("unread-pages");
@@ -44,7 +44,7 @@ describe("pages the agent couldn't read", () => {
     expect(folded).toHaveTextContent("https://help.miro.com/b");
     expect(screen.queryByText(/Page had no readable text/)).not.toBeInTheDocument();
     // Other warnings still stand on their own.
-    expect(screen.getByText("Page fetch budget used up; finishing with what we have.")).toBeInTheDocument();
+    expect(screen.getByText("Research time budget reached; writing the guide from what we found.")).toBeInTheDocument();
   });
 });
 
