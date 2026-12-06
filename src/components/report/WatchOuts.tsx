@@ -62,8 +62,8 @@ function RequirementBody({ q, sources }: { q: Requirement; sources: SourceRecord
         <div>
           <p className="text-xs font-medium text-zinc-500">Common reasons reviews are rejected</p>
           <ul className="mt-1 list-disc pl-5">
-            {q.rejectionReasons.map((c) => (
-              <li key={c.text}>
+            {q.rejectionReasons.map((c, i) => (
+              <li key={`${i}:${c.text}`}>
                 {sentence(c.text)}
                 <EvidenceChip claim={c} sources={sources} />
               </li>
@@ -100,8 +100,8 @@ export function WatchOuts({
     <Section id="watch" title="Watch out">
       {!empty && (
         <ul data-testid="watch-outs" className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
-          {notes.map((n) => (
-            <Row key={n.title} title={n.title} claim={n.claim} tag={n.tag} sources={sources}>
+          {notes.map((n, i) => (
+            <Row key={`${i}:${n.title}`} title={n.title} claim={n.claim} tag={n.tag} sources={sources}>
               {n.detail && (
                 <p>
                   {n.detail}

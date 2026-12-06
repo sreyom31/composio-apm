@@ -34,8 +34,8 @@ export function RegistrationSheet({ report, managed }: { report: ReportVersion; 
       title="Registration sheet"
       hint={managed ? `for when you register your own ${app} app` : `what to enter in ${app}'s create-app form`}
     >
-      {report.artifacts.map((a) => (
-        <div key={a.title} className="mb-4">
+      {report.artifacts.map((a, i) => (
+        <div key={`${i}:${a.title}`} className="mb-4">
           <div className="mb-1 flex items-center justify-between gap-3">
             <h3 className="min-w-0 text-sm font-medium">{a.title}</h3>
             <CopyButton text={a.content} />
@@ -50,8 +50,8 @@ export function RegistrationSheet({ report, managed }: { report: ReportVersion; 
       <div className="overflow-x-auto rounded-lg border border-zinc-200">
         <table className="w-full text-left text-sm">
           <tbody>
-            {report.registrationSheet.map((f) => (
-              <tr key={f.field} className="border-t border-zinc-200 first:border-t-0 align-top">
+            {report.registrationSheet.map((f, i) => (
+              <tr key={`${i}:${f.field}`} className="border-t border-zinc-200 first:border-t-0 align-top">
                 <th scope="row" className="w-1/3 px-3 py-2 font-medium text-zinc-700">{f.field}</th>
                 <td className="px-3 py-2 break-words">
                   {isLiteral(f.value) ? <code className="text-[13px]">{f.value}</code> : <span className="text-zinc-600">{f.value}</span>}

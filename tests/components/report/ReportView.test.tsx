@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ReportView } from "@/components/report/ReportView";
 import { evidenceSummary } from "@/lib/report/derive";
@@ -11,6 +11,23 @@ const google = ReportVersionSchema.parse(googleJson);
 const xero = ReportVersionSchema.parse(xeroJson);
 
 describe("ReportView", () => {
+  test("repeated rows the agent wrote (two 'OAuth scope' fields, say) all render, with no duplicate-key error", () => {
+    const twice = <T,>(xs: T[]) => (xs.length ? [...xs, xs[0]] : xs);
+    const r: ReportVersion = {
+      ...google,
+      registrationSheet: [...google.registrationSheet, { field: "OAuth scope", value: "a" }, { field: "OAuth scope", value: "b" }],
+      artifacts: twice(google.artifacts),
+      unknowns: twice(google.unknowns),
+      composio: { ...google.composio, outgrowReasons: twice(google.composio.outgrowReasons ?? []) },
+    };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ReportView report={r} />);
+    const keyErrors = err.mock.calls.filter((c) => c.some((a) => String(a).includes("same key")));
+    err.mockRestore();
+    expect(keyErrors).toEqual([]);
+    expect(screen.getAllByRole("rowheader", { name: "OAuth scope" }).length).toBeGreaterThanOrEqual(2);
+  });
+
   test("links back to the home page, where the library and other guides are", () => {
     render(<ReportView report={google} />);
     expect(screen.getByRole("link", { name: "← All guides" })).toHaveAttribute("href", "/");

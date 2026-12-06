@@ -15,6 +15,8 @@ type Props = { params: Promise<{ reportId: string }>; searchParams: Promise<Reco
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { reportId } = await params;
   const { path } = await searchParams;
+  // The store client reads the clock, so load the guide at request time (as ReportLoader does).
+  await io();
   const report = await loadReport(reportId);
   if (!report) return { title: "Guide not found" };
   const choices = typeof path === "string" ? choicesFromPathId(report, path) : undefined;

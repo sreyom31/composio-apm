@@ -19,8 +19,8 @@ export function OpenQuestions({ report }: { report: ReportVersion }) {
             <div>
               <h3 className="mb-2 text-sm font-medium text-zinc-900">Open questions</h3>
               <ul className="grid gap-2">
-                {open.map((u) => (
-                  <li key={u.question} className="rounded-lg border border-dashed border-zinc-300 bg-white p-3.5 text-sm">
+                {open.map((u, i) => (
+                  <li key={`${i}:${u.question}`} className="rounded-lg border border-dashed border-zinc-300 bg-white p-3.5 text-sm">
                     <p className="font-medium text-zinc-900">{u.question}</p>
                     <p className="mt-0.5 text-zinc-600">{u.why}</p>
                     <p className="mt-1 text-zinc-800">
@@ -38,8 +38,8 @@ export function OpenQuestions({ report }: { report: ReportVersion }) {
                 The agent wrote these, but the source it cited doesn&apos;t say so. We took them out of the steps; treat them as unconfirmed.
               </p>
               <ul className="grid gap-2">
-                {unbacked.map((u) => (
-                  <li key={u.question} className="rounded-lg border border-dashed border-zinc-300 bg-white p-3.5 text-sm text-zinc-700">
+                {unbacked.map((u, i) => (
+                  <li key={`${i}:${u.question}`} className="rounded-lg border border-dashed border-zinc-300 bg-white p-3.5 text-sm text-zinc-700">
                     {u.question}
                   </li>
                 ))}

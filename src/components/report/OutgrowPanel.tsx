@@ -8,8 +8,8 @@ export function OutgrowPanel({ report }: { report: ReportVersion }) {
   const relevant = reasons.filter((r) => r.relevant);
   const rest = reasons.filter((r) => !r.relevant);
   if (!reasons.length) return null;
-  const item = (r: (typeof reasons)[number]) => (
-    <li key={r.reason} className="text-sm">
+  const item = (r: (typeof reasons)[number], i: number) => (
+    <li key={`${i}:${r.reason}`} className="text-sm">
       <span className="font-medium text-zinc-900">{r.reason}</span>
       {r.note && <span className="text-zinc-600"> {sentence(r.note)}</span>}
     </li>
