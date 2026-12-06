@@ -1,5 +1,4 @@
-# Fly.io config. Create the app with `fly launch --no-deploy` (keeps this file), then set secrets:
-#   fly secrets set OPENAI_API_KEY=... COMPOSIO_API_KEY=... UPSTASH_REDIS_REST_URL=... UPSTASH_REDIS_REST_TOKEN=... MODEL_RESEARCH=... MODEL_WRITE=...
+# Fly.io config. Deploy steps are in the README (Deploy section): create the app, import secrets from .env.local, fly deploy.
 app = "oauth-readiness"
 primary_region = "iad"
 

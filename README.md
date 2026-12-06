@@ -4,7 +4,6 @@ Enter any app. Get a guide you can share that tells a developer what it takes to
 
 Built for the Composio APM Integrations take-home.
 
-- **Live:** _link added after deployment_
 - **Design spec:** [docs/spec.md](docs/spec.md) · **Plan:** [docs/superpowers/plans/2026-12-06-oauth-readiness.md](docs/superpowers/plans/2026-12-06-oauth-readiness.md) · **Verification:** [VERIFICATION.md](VERIFICATION.md)
 
 ## 60-second tour
@@ -74,17 +73,25 @@ pnpm generate --apps apps.txt --concurrency 2   # batch-generate guides
 
 ### Deploy (Fly.io)
 
+Sign in, create the app named in `fly.toml` (change `app` there if the name is taken), load the secrets from `.env.local`, then deploy. `.dockerignore` keeps `.env*` out of the image.
+
 ```bash
-fly launch --no-deploy
+fly auth login
 ```
 
 ```bash
-fly secrets set OPENAI_API_KEY=... COMPOSIO_API_KEY=... UPSTASH_REDIS_REST_URL=... UPSTASH_REDIS_REST_TOKEN=...
+fly apps create oauth-readiness
 ```
 
 ```bash
-fly deploy
+grep -E '^(OPENAI_API_KEY|COMPOSIO_API_KEY|UPSTASH_REDIS_REST_URL|UPSTASH_REDIS_REST_TOKEN)=.+' .env.local | fly secrets import --stage
 ```
+
+```bash
+fly deploy --ha=false
+```
+
+Set the Upstash values: without Redis the app falls back to an in-memory store, and guides vanish whenever the machine restarts.
 
 One machine stays on, with auto-stop turned off, so runs are never cut off and nobody waits for a cold start. There's no limit on how long a request can take, so a 3–4 minute investigation runs as a single background job.
 
