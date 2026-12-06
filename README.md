@@ -107,3 +107,5 @@ _Filled in after the manual Google and Slack attempts and the stress test. See V
 - Hands-on minutes are our estimate of the console work for each step; providers don't publish them. Waiting times come from documentation and dated developer posts, never from guesses: a review with no sourced duration shows as "unknown".
 - The Composio check depends on the toolkit slug matching. When it doesn't, the status shows as unknown, with a link to the directory.
 - There are no accounts: progress checkboxes are saved in your browser only.
+- Guides cover OAuth only. When an API key is the simpler route (OpenAI, which Composio connects only with a key; also SavvyCal, Freshsales and Affinity), the guide doesn't say so. Found in the stress test; see VERIFICATION.md.
+- The Slack guide's bot manifest doesn't match Composio's `slack` toolkit, which uses a user token. The manual attempt found this; the generated guide hasn't been corrected yet.

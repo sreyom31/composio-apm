@@ -50,13 +50,25 @@ function userPrompt(input: { app: ResolvedApp; composio: ComposioResult; intent?
  */
 export function isOfficialUrl(url: string, app: ResolvedApp): boolean {
   try {
-    const d = registrableDomain(new URL(url).hostname);
+    const u = new URL(url);
+    const d = registrableDomain(u.hostname);
     const appD = registrableDomain(app.domain);
+    const brand = appD.split(".")[0];
     const devD = app.devSite ? registrableDomain(new URL(app.devSite).hostname) : "";
-    return d === appD || d === devD || d.split(".")[0] === appD.split(".")[0];
+    if (SHARED_DOCS_HOSTS.has(u.hostname)) return u.pathname.split("/").includes(brand);
+    return d === appD || d === devD || d.split(".")[0] === brand;
   } catch {
     return false;
   }
+}
+
+/** Docs sites that host several companies' docs; a page there is official only under the provider's name (learn.microsoft.com/en-us/linkedin/...). */
+const SHARED_DOCS_HOSTS = new Set(["learn.microsoft.com"]);
+
+/** Reader mirrors the model may use for JavaScript-heavy pages; cite and judge the page by its original URL. */
+export function originalUrl(url: string): string {
+  const m = url.match(/^https?:\/\/r\.jina\.ai\/(https?:\/\/.+)$/);
+  return m ? m[1] : url;
 }
 
 /** Stage 3: the research loop. Never throws; returns what it has when a budget runs out. */
@@ -86,13 +98,14 @@ export async function runResearch(
           return { error: "fetch budget used up" };
         }
         fetches++;
-        const page = await deps.fetchPage(url);
-        const rec = registry.add(page, kind === "official" && isOfficialUrl(url, input.app) ? "official" : "community", postedAt);
+        const original = originalUrl(url);
+        const page = { ...(await deps.fetchPage(url)), url: original };
+        const rec = registry.add(page, kind === "official" && isOfficialUrl(original, input.app) ? "official" : "community", postedAt);
         if (!rec) {
           deps.onEvent({ type: "warning", message: `Page had no readable text: ${url}` });
           return { error: "page had no readable text (it may need JavaScript); try another page" };
         }
-        deps.onEvent({ type: "source", message: `Read ${page.title || url}`, data: { id: rec.id, url, kind } });
+        deps.onEvent({ type: "source", message: `Read ${page.title || original}`, data: { id: rec.id, url: original, kind: rec.kind } });
         return { sourceId: rec.id, title: page.title, excerpt: page.text.slice(0, 6000) };
       },
     }),

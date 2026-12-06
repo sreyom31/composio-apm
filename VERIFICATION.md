@@ -1,0 +1,104 @@
+# Verification
+
+How we checked that the guides are right: two real setup attempts, a stress test on apps the agent was never tuned on, and a log of what the agent got wrong and what we changed. Everything here is dated 6 Dec 2026.
+
+**In one paragraph:** following the guides, a developer's own Google and Slack apps both connected through Composio and served a real read call. Both guides had the right overall route and good time estimates. Both also had errors that only doing the setup revealed. Google's were small. Slack's was large: Composio's `slack` toolkit uses a *user* token, so the guide's bot-only manifest doesn't match it. On 10 apps the agent had never been tuned on, 31 launch-critical claims checked against the providers' own pages came out 28 supported, 2 partly right, 1 uncheckable and 0 wrong. The weak spots were judgement, not facts: the agent never offers an API key when that's the simpler route, and two pipeline bugs made official docs look like community posts.
+
+## 1. Manual setup attempts
+
+Full step-by-step logs: [docs/attempts/google-log.md](docs/attempts/google-log.md) and [docs/attempts/slack-log.md](docs/attempts/slack-log.md). In both, a person did the sign-ins, accepted terms and approved consent screens, and handled the client secret. Our browser agent did the rest of the console clicks.
+
+### Google (Gmail), guide r_9d3da8a9e6
+
+| | |
+|---|---|
+| Result | Own Google OAuth app (External, Testing) → Composio custom auth config → connection Active → `GMAIL_GET_PROFILE` succeeded (360 ms, Composio logs). |
+| Time | About 45–60 min of console work, including two mistakes. Guide: 40 min–2.5 hours. |
+| Confirmed by doing | Console path and wizard; `gmail.readonly` is a restricted scope; 100-tester cap; testers must be added before connecting (we got the 403); the AI-agent client checkbox exists; Composio's managed Gmail app asks for full mailbox access. |
+| Corrections | No "Personal" audience type exists. Client changes can take "5 minutes to a few hours" (the guide said no wait). No unverified-app warning was shown to the tester. |
+| Missing details | The 100-user cap counts over the app's lifetime. The client secret is shown once. The AI-agent checkbox is only for Google MCP tools. Consent shows "composio.dev" until branding is verified. Consent is granular, so a user can grant only part of the request. A test-user entry needs Enter before Save. |
+| Trap outside the guide | Composio's custom-auth docs give `…/api/v3/toolkits/auth/callback`; Connect Account actually sends `…/api/v1/auth-apps/add` (redirect_uri_mismatch until we added it). |
+| Not verified | Internal audience, Google's review times and security assessment, 7-day token expiry, a second distinct user. |
+
+### Slack, guide r_fa854b1560
+
+| | |
+|---|---|
+| Result | Own Slack app from the guide's manifest → Composio custom auth config → connection Active → `SLACK_FETCH_CONVERSATION_HISTORY` returned the channel's history. |
+| Time | About 15–20 min, including creating a workspace. Guide: 20–50 min. |
+| Confirmed by doing | The manifest works as written; Composio's form shows the redirect URI it really sends; a custom auth config can request just the two scopes. |
+| Major correction | Composio's `slack` toolkit requests **user** scopes only (`scope=` empty, `user_scope=channels:history chat:write`, token type `user`). The read worked on a channel the bot was never invited to: the agent acts as the person who connected. For the guide's bot feature, use Composio's **Slackbot** toolkit (bot scopes; documented by Composio, not tested by us) or put the scopes under `user` in the manifest. |
+| Smaller corrections | The button is "Create and Install". Composio has two Slack toolkits and two managed Slack apps (Standard: reviewed, no message triggers; Legacy: all triggers). The guide's managed-scope list is a user-scope list. |
+| Not verified | Slackbot end to end, posting, a second user, Marketplace review and the 10-workspace rule. |
+
+### Agent versus person, across both attempts
+
+| Who | Did |
+|---|---|
+| Browser agent | Created the Google project and wizard entries, enabled the API, picked scopes, created the client form; wrote and entered the Slack manifest; read back configs and connection state through the Composio API; ran the test calls. |
+| Person | Signed in (Google, Slack, Composio); created the Slack workspace; ticked Google's User Data Policy; clicked Create and Install; copied client IDs and secrets into Composio; approved both consent screens. |
+
+This matches the guides' lanes: every step they marked "You take over" needed the person, and nothing marked "Agent can do" did.
+
+## 2. What the agent got wrong, and what we changed
+
+From five live runs on Linear before the attempts ([docs/notes/runs.md](docs/notes/runs.md)):
+
+| Run showed | Change |
+|---|---|
+| The write stage timed out (2 × 55 s) | 150 s per attempt, retry only on a schema mismatch, run budget 330 s. |
+| Every step time "unknown", so every path "unclear" | Hands-on minutes are always estimated and labelled "our estimate"; instant steps wait 0 days. |
+| Step advice was listed as open questions | The fact-checker is told when it reads a step's advice; only requirements create open questions. |
+| A per-customer admin approval made every path "unclear" | Per-customer approvals don't count as launch waits. |
+| "Free" cost claims made paths "hard"; conditions written as instructions were rejected | Costs only for money paid; conditions state the provider's rule. |
+
+From the manual attempts (to apply to the seeded guides): [filled in when the corrections are applied].
+
+## 3. Stress test on unfamiliar apps
+
+**Setup.** 11 apps from `data/stress-test.json`, none of them seeded or used while tuning prompts, run through the live pipeline three at a time (6 Dec 2026). They cover managed Composio apps (Outlook, GitHub, HubSpot, Dub, Notion), bring-your-own apps (Xero, SavvyCal, Freshsales, Affinity), a partner-gated API (LinkedIn Ads) and an app outside the library that Composio connects with API keys only (OpenAI). For each guide we took its first three launch-critical claims (four for OpenAI) and had a separate checker fetch every cited page and the provider's current docs, and judge each claim as written.
+
+**Did it run?** 10 of 11 produced a complete guide in about 4 minutes each. Outlook stopped when its write stage hit the 170 s limit with three runs in parallel (see below). HubSpot reused a guide generated earlier the same day, so it was not a fresh run. Composio's managed or custom status matched Composio's API for all 10.
+
+| App | Kind | Sources (official / community) | Confidence | Claims checked | Result |
+|---|---|---|---|---|---|
+| GitHub | managed | 15 / 2 | medium | 3 | 3 supported |
+| HubSpot | managed | 17 / 0 | medium | 3 | 3 supported |
+| Notion | managed | 15 / 1 | low | 3 | 3 supported |
+| Dub | managed | 10 / 8 | low | 3 | 2 supported, 1 uncheckable (Composio's managed scope list isn't published) |
+| Xero | own app | 5 / 5 | medium | 3 | 2 supported, 1 partly (assessment at 800 connections comes from an older partner guide that conflicts with the current pricing table) |
+| LinkedIn Ads | own app, partner tier | 3 / 11 | low | 3 | 3 supported (8 of the "community" sources were official docs; bug 1 below) |
+| SavvyCal | own app | 7 / 1 | medium | 3 | 3 supported |
+| Freshsales | own app | 10 / 3 | low | 3 | 2 supported, 1 partly (External apps are fully deprecated, not just closed to new submissions) |
+| Affinity | own app, per-customer | 13 / 3 | medium | 3 | 3 supported |
+| OpenAI | API keys in Composio | 9 / 3 | medium | 4 | 4 supported |
+| Outlook | managed | 18 / 4 (re-run) | medium | – | first run stopped at the write stage; re-run alone completed in 4:26 (not spot-checked) |
+
+**No invented quotes.** Every cited quote was found on its page, word for word or nearly so.
+
+**What the checkers found that the guides missed or got slightly wrong:**
+- **HubSpot:** a private app can be installed in at most 10 accounts.
+- **GitHub:** from 5 Jan 2027, newly registered GitHub and OAuth apps get only expiring user tokens.
+- **SavvyCal:** every host in a round-robin pool needs a paid seat.
+- **Freshsales:** a Custom app is tied to accounts in the submitter's own organisation, so a pilot in an unrelated customer's account may not work.
+- **LinkedIn Ads:** LinkedIn may refuse a Standard upgrade even when its requirements are met.
+- **Dub:** the rule that an app must be verified before outside workspaces can install it is real, but it's in Dub's open-source code, not its docs.
+
+**Judgement, not facts.** The OpenAI guide shows the main weakness. The agent found OpenAI's "Sign in with ChatGPT" programme (real; terms dated 4 Nov 2026) and described it accurately. But a developer who just wants their agent to call the OpenAI API needs an API key, which is all Composio supports for OpenAI, and the guide never says so. The same blind spot applies to SavvyCal, Freshsales and Affinity, which Composio also connects with API keys. The research and write prompts only ask about OAuth.
+
+**Bugs found and fixed:**
+1. **Official docs on a shared site were labelled "community".** LinkedIn's Marketing API docs live at learn.microsoft.com/…/linkedin/…, and our check compared domains only. Pages on learn.microsoft.com now count as official when the path names the provider. Test: `isOfficialUrl` › "provider docs hosted under the provider's name on a shared docs site count as official".
+2. **Pages read through a reader mirror were cited by the mirror's URL.** The model sometimes fetches JavaScript-heavy pages through r.jina.ai. The guide then linked to the mirror, and the official check failed on it (Xero's partner guide, three Reddit threads). Sources are now recorded and judged by their original URL. Test: `runResearch` › "a page read through a reader mirror is recorded under its original URL and judged by it".
+
+**Not fixed yet:** offering the API-key route where it exists (a prompt and schema change, listed in the README's limitations). The Outlook timeout came from load: the same app completed alone in 4:26, so batch runs should use a concurrency of 2, which is `pnpm generate`'s default.
+
+## 4. Cold-reader test
+
+[Pending: one shared link sent to a developer who hasn't seen the project.]
+
+## 5. What we could not verify, and why
+
+- **Provider review times** (Google verification and security assessment, Slack Marketplace): they take weeks and need a public product, domain and privacy policy. The guides show sourced ranges or "unknown".
+- **A second distinct user** on either attempt: we had one test account per provider.
+- **Composio's Slackbot toolkit**: we read its documented behaviour but didn't connect it.
+- **Apps behind partner programmes** (for example LinkedIn's Marketing Developer Platform): we can't apply for access, so those guides rest on documentation only.
