@@ -93,11 +93,16 @@ describe("difficultyOf", () => {
   test("partner-only is blocked", () => {
     expect(difficultyOf({ ...none, status: "partner-only" })).toBe("blocked");
   });
-  test("unconfirmed is unclear", () => {
+  test("unclear means one thing: we couldn't confirm the provider offers OAuth", () => {
     expect(difficultyOf({ ...none, status: "unconfirmed" })).toBe("unclear");
   });
-  test("unknown wait is unclear", () => {
-    expect(difficultyOf({ ...none, wait: "unknown" })).toBe("unclear");
+  test("a wait nobody times no longer hides the rating: the path is rated on what is known", () => {
+    expect(difficultyOf({ ...none, wait: "unknown", waitKnown: { min: 0, max: 84 }, waitOpen: 2 })).toBe("hard");
+    expect(difficultyOf({ ...none, wait: "unknown", waitKnown: { min: 0, max: 3 }, waitOpen: 1 })).toBe("moderate");
+  });
+  test("an untimed wait alone is at least moderate, never easy", () => {
+    expect(difficultyOf({ ...none, wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("moderate");
+    expect(difficultyOf({ ...none, wait: "unknown" })).toBe("moderate");
   });
   test("long wait is hard", () => {
     expect(difficultyOf({ ...none, wait: { min: 7, max: 21 } })).toBe("hard");
@@ -188,6 +193,12 @@ describe("closestPath", () => {
     expect(fit?.exact).toBe(false);
     expect(fit?.combo).toMatchObject({ audience: "public", capability: "post" });
     expect(fit?.path.combos).toContainEqual(fit?.combo);
+  });
+
+  test("rating on what is known doesn't reorder the paths: untimed ones still list after the timed ones", () => {
+    expect(paths.map((p) => p.choices.audience)).toEqual(["org", "org", "org", "testing", "testing", "public"]);
+    expect(paths.map((p) => p.difficulty)).toEqual(["easy", "moderate", "moderate", "moderate", "moderate", "hard"]);
+    expect(paths[5].untimedSteps).toEqual(["Confirm what authorizes your pilot before charging", "Recruit pilot workspaces and verify real usage"]);
   });
 
   test("no options to match gives the first path", () => {

@@ -97,12 +97,30 @@ export type Difficulty = "easy" | "moderate" | "hard" | "blocked" | "unclear";
 
 const DIFFICULTY_ORDER: Difficulty[] = ["easy", "moderate", "hard", "unclear", "blocked"];
 
-export function difficultyOf(p: { status: StageStatus; wait: Range; requirements: Requirement[] }): Difficulty {
+/**
+ * Rated on what is known. A step whose wait nobody times doesn't hide the review time the provider does
+ * publish or the work involved: it makes the path at least "moderate" and is named beside the estimate.
+ * "unclear" is kept for one case only: we couldn't confirm the provider offers OAuth to outside developers.
+ */
+export function difficultyOf(p: {
+  status: StageStatus;
+  wait: Range;
+  waitKnown?: { min: number; max: number };
+  waitOpen?: number;
+  requirements: Requirement[];
+}): Difficulty {
   if (p.status === "partner-only" || p.status === "no-public-api") return "blocked";
-  if (p.status === "unconfirmed" || p.wait === "unknown") return "unclear";
-  if (p.wait.max >= 14 || p.requirements.some((r) => r.cost)) return "hard";
-  if (p.wait.max > 0 || p.requirements.length > 0) return "moderate";
+  if (p.status === "unconfirmed") return "unclear";
+  const known = p.wait === "unknown" ? (p.waitKnown ?? { min: 0, max: 0 }) : p.wait;
+  const untimed = p.wait === "unknown";
+  if (known.max >= 14 || p.requirements.some((r) => r.cost)) return "hard";
+  if (known.max > 0 || untimed || p.requirements.length > 0) return "moderate";
   return "easy";
+}
+
+/** Where a path sorts in a list: rated paths first, then those with a wait nobody times, then blocked ones. */
+export function orderRank(p: { difficulty: Difficulty; wait: Range }): number {
+  return DIFFICULTY_ORDER.indexOf(p.wait === "unknown" && p.difficulty !== "blocked" ? "unclear" : p.difficulty);
 }
 
 export type Path = {
@@ -120,6 +138,8 @@ export type Path = {
   waitKnown: { min: number; max: number };
   /** How many steps wait on someone for a length nobody states. */
   waitOpen: number;
+  /** Those steps by title, so the estimate can say what it is waiting on. */
+  untimedSteps: string[];
   difficulty: Difficulty;
   blockers: string[];
 };
@@ -190,6 +210,8 @@ export function computePaths(r: ReportVersion): Path[] {
     const steps = [...r.baseSteps, ...requirements.flatMap((q) => q.steps)];
     const status = stageOf(choices);
     const wait = criticalWait(steps);
+    const waitKnown = knownWait(steps);
+    const untimedSteps = steps.filter((x) => x.waitDays === "unknown").map((x) => x.title);
     const label = r.options
       .filter((o) => o.choices.length > 1 && new Set(combos.map((c) => c[o.id])).size === 1)
       .map((o) => o.choices.find((ch) => ch.id === choices[o.id])?.label ?? choices[o.id])
@@ -204,18 +226,17 @@ export function computePaths(r: ReportVersion): Path[] {
       requirements,
       handsOn: sumHandsOn(steps),
       wait,
-      waitKnown: knownWait(steps),
-      waitOpen: steps.filter((x) => x.waitDays === "unknown").length,
-      difficulty: difficultyOf({ status, wait, requirements }),
+      waitKnown,
+      waitOpen: untimedSteps.length,
+      untimedSteps,
+      difficulty: difficultyOf({ status, wait, waitKnown, waitOpen: untimedSteps.length, requirements }),
       blockers: requirements.map((q) => q.name),
     };
   });
 
   const waitMax = (p: Path) => (p.wait === "unknown" ? Number.POSITIVE_INFINITY : p.wait.max);
-  paths.sort(
-    (a, b) =>
-      DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty) || waitMax(a) - waitMax(b),
-  );
+  // Same order as before the rating changed: a path with an untimed wait still lists after the fully timed ones.
+  paths.sort((a, b) => orderRank(a) - orderRank(b) || waitMax(a) - waitMax(b));
 
   if (paths.length > MAX_PATHS) {
     const def = paths.find((p) => pathMatches(p, r.defaultChoices));

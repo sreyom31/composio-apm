@@ -4,6 +4,7 @@ import { formatDays, formatMinutes, formatWait } from "@/lib/report/format";
 import type { SourceRecord, Step } from "@/lib/report/schema";
 import { DifficultyPill, Section } from "./ui";
 import { StepItem } from "./StepItem";
+import { UntimedSteps } from "./YourRoute";
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
@@ -77,7 +78,7 @@ export function PathDetail({
             Steps{ownApp && ` for your own ${ownApp} app`}
             {name && <span className="font-normal text-zinc-600">: {name}</span>}
           </span>
-          <DifficultyPill d={path.difficulty} />
+          <DifficultyPill path={path} />
         </span>
       }
     >
@@ -88,6 +89,7 @@ export function PathDetail({
         <Tile label="An agent can do" value={`${agentSteps} of ${path.steps.length} steps`} />
       </div>
       {ownApp && <p className="mt-3 text-sm text-zinc-600">You don&apos;t need these to start. They apply once you register your own {ownApp} app.</p>}
+      <UntimedSteps path={path} className="mt-2 text-sm text-zinc-600" />
       {/* One "first" at a time: while the route's first action is Composio's app, this section names none. */}
       <Timeline steps={path.steps} startFirst={!ownApp} />
       <ol className="mt-4 grid gap-2">

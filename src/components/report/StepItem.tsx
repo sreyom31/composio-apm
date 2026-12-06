@@ -42,7 +42,7 @@ export function StepItem({
               {agent ? "Agent can do" : "You take over"}
             </span>
             <span>{formatMinutes(step.handsOnMinutes)}</span>
-            {wait !== "none" && <span className="text-amber-800">+ {wait} waiting</span>}
+            {wait !== "none" && <span className="text-amber-800">{wait === "unknown" ? "+ a wait with no set timeline" : `+ ${wait} waiting`}</span>}
           </p>
         </div>
         <p className="mt-1 text-zinc-700">

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Difficulty } from "@/lib/report/derive";
-import { DIFFICULTY_LABEL } from "@/lib/report/format";
+import { ratingOf } from "@/lib/report/format";
 import type { Label } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 
@@ -39,10 +39,12 @@ const DIFF_STYLE: Record<Difficulty, string> = {
   unclear: "bg-zinc-100 text-zinc-700 ring-zinc-300",
 };
 
-export function DifficultyPill({ d }: { d: Difficulty }) {
+/** The rating of a path, named by its cause; hover explains it. */
+export function DifficultyPill({ path }: { path: { difficulty: Difficulty; waitKnown: { min: number; max: number } } }) {
+  const rating = ratingOf(path);
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap", DIFF_STYLE[d])}>
-      {DIFFICULTY_LABEL[d]}
+    <span title={rating.meaning} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap", DIFF_STYLE[path.difficulty])}>
+      {rating.label}
     </span>
   );
 }

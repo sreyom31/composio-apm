@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { ReportClient } from "@/components/report/ReportClient";
 import { choicesFromPathId } from "@/lib/report/derive";
-import { DIFFICULTY_LABEL, formatEffort } from "@/lib/report/format";
+import { formatEffort, ratingOf } from "@/lib/report/format";
 import { loadReport } from "@/lib/report/load";
 import { toClientReport } from "@/lib/report/public";
 import { chooseRoute, selectPath } from "@/lib/report/route";
@@ -20,7 +20,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const choices = typeof path === "string" ? choicesFromPathId(report, path) : undefined;
   const p = selectPath(report, choices);
   const route = chooseRoute(report, p.combos[0]);
-  const own = `${DIFFICULTY_LABEL[p.difficulty].toLowerCase()}, ${formatEffort(p.handsOn, p).replace(" · ", ", ")}`;
+  const label = ratingOf(p).label;
+  // Lower-case the first letter only, so a label keeps any name inside it.
+  const own = `${label[0].toLowerCase()}${label.slice(1)}, ${formatEffort(p.handsOn, p).replace(" · ", ", ")}`;
   return {
     title:
       route.case === "A"

@@ -14,10 +14,21 @@ function hostOf(url: string): string {
   }
 }
 
+/** Names the steps that wait on someone who gives no timeline, so "no set timeline" isn't left abstract. */
+export function UntimedSteps({ path, className = "mt-1 text-sm text-zinc-600" }: { path: Path; className?: string }) {
+  if (path.untimedSteps.length === 0) return null;
+  return (
+    <p className={className} data-testid="untimed-steps">
+      No set timeline for: {path.untimedSteps.join("; ")}.
+    </p>
+  );
+}
+
 function Effort({ path, unbacked }: { path: Path; unbacked: number }) {
   return (
     <>
       <p className="mt-1 text-sm text-zinc-700">{formatEffort(path.handsOn, path)}</p>
+      <UntimedSteps path={path} />
       {/* The estimate is built from the steps that survived the fact-check; say so when some statements didn't. */}
       {unbacked > 0 && (
         <p className="mt-1 text-sm text-amber-900" data-testid="estimate-caveat">
@@ -93,7 +104,7 @@ export function YourRoute({
               <p className="flex items-center justify-between gap-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">
                 <span>{viaKey ? `Your own ${appName} OAuth app, if you ever need it` : managed ? `Your own ${appName} app, when you need it` : `Your ${appName} app`}</span>
                 <span className="tracking-normal normal-case">
-                  <DifficultyPill d={path.difficulty} />
+                  <DifficultyPill path={path} />
                 </span>
               </p>
               <Effort path={path} unbacked={unbacked} />

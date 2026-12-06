@@ -20,18 +20,42 @@ describe("one estimate per page", () => {
     expect(p.waitOpen).toBe(2);
     render(<ReportClient report={slack} />);
     const card = screen.getByTestId("route-card");
-    expect(card).toHaveTextContent("up to 12 weeks waiting for approval, plus 2 waits of unknown length");
+    expect(card).toHaveTextContent("up to 12 weeks waiting for approval + 2 steps with no set timeline");
     expect(card).not.toHaveTextContent("approval wait not established");
-    expect(screen.getByText("Waiting on the provider").parentElement).toHaveTextContent("up to 12 weeks, plus 2 waits of unknown length");
+    expect(screen.getByText("Waiting on the provider").parentElement).toHaveTextContent("up to 12 weeks + 2 steps with no set timeline");
   });
 
   test("the top card follows the path the reader picks, like the steps below it", () => {
     render(<ReportClient report={slack} />);
     fireEvent.click(screen.getByRole("button", { name: "Early customers in an unlisted pilot" }));
     const card = screen.getByTestId("route-card");
-    expect(card).toHaveTextContent("80 min–4.5 hours of your time · 1 wait of unknown length");
+    expect(card).toHaveTextContent("80 min–4.5 hours of your time · 1 step with no set timeline");
     expect(card).not.toHaveTextContent("5–18 hours");
     expect(screen.getByText("Your time (our estimate)").parentElement).toHaveTextContent("80 min–4.5 hours");
+  });
+});
+
+describe("the rating and the waits it can't time", () => {
+  test("the Marketplace path is rated 'Long review' on its published review, and names the two steps with no timeline", () => {
+    render(<ReportClient report={slack} />);
+    const card = screen.getByTestId("route-card");
+    expect(within(card).getByText("Long review")).toHaveAttribute("title", "The provider's review takes two weeks or more.");
+    expect(screen.queryByText("Unclear")).not.toBeInTheDocument();
+    expect(within(card).getByTestId("untimed-steps")).toHaveTextContent(
+      "No set timeline for: Confirm what authorizes your pilot before charging; Recruit pilot workspaces and verify real usage.",
+    );
+  });
+
+  test("a step that waits on someone with no timeline says so in words", () => {
+    render(<ReportClient report={slack} />);
+    expect(screen.getAllByText("+ a wait with no set timeline").length).toBe(2);
+    expect(screen.queryByText(/unknown waiting/)).not.toBeInTheDocument();
+  });
+
+  test("a path with nothing untimed names no steps", () => {
+    render(<ReportClient report={slack} />);
+    fireEvent.click(screen.getByRole("button", { name: "Only your own workspace" }));
+    expect(screen.queryByTestId("untimed-steps")).not.toBeInTheDocument();
   });
 });
 

@@ -46,16 +46,16 @@ export function formatDays(r: Range): string {
 /** A path's wait: the total when every wait has a length, otherwise the known part and how many waits have none. */
 export type WaitParts = { wait: Range; waitKnown: { min: number; max: number }; waitOpen: number };
 
-const openWaits = (n: number) => `${n} ${n === 1 ? "wait" : "waits"} of unknown length`;
+const untimed = (n: number) => `${n} ${n === 1 ? "step" : "steps"} with no set timeline`;
 
 /**
- * "2–12 weeks, plus 2 waits of unknown length": says the waits we do know instead of "unknown"
- * whenever one step's wait has no stated length.
+ * "up to 12 weeks + 2 steps with no set timeline": says the waits we do know instead of "unknown"
+ * whenever a step waits on someone who gives no timeline. The guide names those steps beside it.
  */
 export function formatWait(p: WaitParts): string {
   if (p.wait !== "unknown") return formatDays(p.wait);
   if (p.waitOpen === 0) return "unknown";
-  return p.waitKnown.max > 0 ? `${formatDays(p.waitKnown)}, plus ${openWaits(p.waitOpen)}` : openWaits(p.waitOpen);
+  return p.waitKnown.max > 0 ? `${formatDays(p.waitKnown)} + ${untimed(p.waitOpen)}` : untimed(p.waitOpen);
 }
 
 /** "20–65 min of your time · no wait for approval", worded so unknowns don't read as numbers. */
@@ -69,8 +69,8 @@ export function formatEffort(handsOn: Range, wait: Range | WaitParts): string {
   if (w === "none") waiting = "no wait for approval";
   else if (w !== "unknown") waiting = `${w} waiting for approval`;
   else if (!parts || parts.waitOpen === 0) waiting = "approval wait not established";
-  else if (parts.waitKnown.max > 0) waiting = `${formatDays(parts.waitKnown)} waiting for approval, plus ${openWaits(parts.waitOpen)}`;
-  else waiting = openWaits(parts.waitOpen);
+  else if (parts.waitKnown.max > 0) waiting = `${formatDays(parts.waitKnown)} waiting for approval + ${untimed(parts.waitOpen)}`;
+  else waiting = untimed(parts.waitOpen);
   return `${time} · ${waiting}`;
 }
 
@@ -95,10 +95,34 @@ export function asClause(s: string): string {
   return /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 }
 
+/** Each rating names its cause, not a degree of effort: "Long review" says more than "Hard". */
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  easy: "Easy",
-  moderate: "Moderate",
-  hard: "Hard",
+  easy: "No review",
+  moderate: "Some requirements",
+  hard: "Long review",
   blocked: "Needs provider approval",
-  unclear: "Unclear",
+  // Only when we couldn't confirm the provider lets outside developers do this at all (see difficultyOf).
+  unclear: "Access not confirmed",
 };
+
+/** What each rating means, in a sentence: shown when the reader hovers the label. */
+export const DIFFICULTY_MEANING: Record<Difficulty, string> = {
+  easy: "No review, no extra requirements and nothing to wait for.",
+  moderate: "Extra steps, a short wait, or a step that waits on someone with no set timeline.",
+  hard: "The provider's review takes two weeks or more.",
+  blocked: "The provider has to approve you as a partner, or offers no public API.",
+  unclear: "We couldn't confirm that this provider lets outside developers register an OAuth app for this use. Ask them before you plan around it.",
+};
+
+/** A path rated "hard" for a fee alone, with no long review: the label says so instead of "Long review". */
+export function feeOnly(p: { difficulty: Difficulty; waitKnown: { min: number; max: number } }): boolean {
+  return p.difficulty === "hard" && p.waitKnown.max < 14;
+}
+
+const FEE_LABEL = "Fee applies";
+const FEE_MEANING = "The provider charges a fee on this path. Its review, if any, takes under two weeks.";
+
+/** The rating as shown on a path: its label and the sentence that explains it. */
+export function ratingOf(p: { difficulty: Difficulty; waitKnown: { min: number; max: number } }): { label: string; meaning: string } {
+  return feeOnly(p) ? { label: FEE_LABEL, meaning: FEE_MEANING } : { label: DIFFICULTY_LABEL[p.difficulty], meaning: DIFFICULTY_MEANING[p.difficulty] };
+}

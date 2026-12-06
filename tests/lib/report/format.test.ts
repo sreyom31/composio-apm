@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { asClause, formatDate, formatDays, formatEffort, formatMinutes, formatWait, sentence } from "@/lib/report/format";
+import { asClause, formatDate, formatDays, formatEffort, formatMinutes, formatWait, ratingOf, sentence } from "@/lib/report/format";
 
 describe("formatMinutes", () => {
   test("rounds to 5-minute steps outward and uses an en dash", () => {
@@ -35,8 +35,8 @@ describe("formatDays", () => {
 
 describe("formatWait", () => {
   test("says the waits we know when another has no stated length", () => {
-    expect(formatWait({ wait: "unknown", waitKnown: { min: 0, max: 84 }, waitOpen: 2 })).toBe("up to 12 weeks, plus 2 waits of unknown length");
-    expect(formatWait({ wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("1 wait of unknown length");
+    expect(formatWait({ wait: "unknown", waitKnown: { min: 0, max: 84 }, waitOpen: 2 })).toBe("up to 12 weeks + 2 steps with no set timeline");
+    expect(formatWait({ wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("1 step with no set timeline");
   });
 
   test("is the plain total when every wait has a length", () => {
@@ -73,8 +73,25 @@ describe("formatEffort", () => {
 
   test("a path with open-ended waits still states the review time that is published", () => {
     expect(formatEffort({ min: 300, max: 1080 }, { wait: "unknown", waitKnown: { min: 0, max: 84 }, waitOpen: 2 })).toBe(
-      "5–18 hours of your time · up to 12 weeks waiting for approval, plus 2 waits of unknown length",
+      "5–18 hours of your time · up to 12 weeks waiting for approval + 2 steps with no set timeline",
     );
-    expect(formatEffort({ min: 80, max: 270 }, { wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("80 min–4.5 hours of your time · 1 wait of unknown length");
+    expect(formatEffort({ min: 80, max: 270 }, { wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("80 min–4.5 hours of your time · 1 step with no set timeline");
+  });
+});
+
+describe("ratingOf", () => {
+  const none = { min: 0, max: 0 };
+  test("each rating names its cause", () => {
+    expect(ratingOf({ difficulty: "easy", waitKnown: none }).label).toBe("No review");
+    expect(ratingOf({ difficulty: "moderate", waitKnown: { min: 0, max: 3 } }).label).toBe("Some requirements");
+    expect(ratingOf({ difficulty: "hard", waitKnown: { min: 14, max: 42 } }).label).toBe("Long review");
+    expect(ratingOf({ difficulty: "blocked", waitKnown: none }).label).toBe("Needs provider approval");
+    expect(ratingOf({ difficulty: "unclear", waitKnown: none }).label).toBe("Access not confirmed");
+  });
+
+  test("a fee with no long review says 'Fee applies', so 'Long review' stays literally true", () => {
+    const r = ratingOf({ difficulty: "hard", waitKnown: { min: 0, max: 5 } });
+    expect(r.label).toBe("Fee applies");
+    expect(r.meaning).toContain("charges a fee");
   });
 });

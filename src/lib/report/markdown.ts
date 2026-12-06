@@ -32,7 +32,7 @@ export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string, 
   out.push("");
   out.push(`## Path: ${path.label}`);
   out.push("");
-  out.push(`Hands-on: ${formatMinutes(path.handsOn)} · Waiting: ${formatWait(path)}`);
+  out.push(`Hands-on: ${formatMinutes(path.handsOn)} · Waiting: ${formatWait(path)}${path.untimedSteps.length ? ` (${path.untimedSteps.join("; ")})` : ""}`);
   out.push("");
   for (const s of path.steps) {
     const human = s.lane === "you" ? ` — HUMAN REQUIRED: ${s.humanReason ?? "needs you"}` : "";

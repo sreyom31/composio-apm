@@ -96,7 +96,7 @@ export function PathsCompared({
                       <PathName path={p} />
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-600">
-                      <DifficultyPill d={p.difficulty} />
+                      <DifficultyPill path={p} />
                       <span>{formatEffort(p.handsOn, p)}</span>
                     </span>
                     {p.id === recommendedId && <span className="mt-1.5 block w-fit rounded bg-zinc-900 px-1.5 py-px text-[11px] text-white">{recommendedLabel}</span>}
@@ -136,7 +136,7 @@ export function PathsCompared({
                       <td className="px-3 py-2.5 whitespace-nowrap">{formatMinutes(p.handsOn)}</td>
                       <td className="px-3 py-2.5">{formatWait(p)}</td>
                       <td className="px-3 py-2.5 text-right">
-                        <DifficultyPill d={p.difficulty} />
+                        <DifficultyPill path={p} />
                       </td>
                     </tr>
                   );
