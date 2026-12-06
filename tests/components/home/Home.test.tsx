@@ -46,6 +46,8 @@ describe("Guide list", () => {
     expect(rows[0]).toHaveTextContent("Google (Gmail)");
     expect(rows[0]).toHaveTextContent(/checked by hand/i);
     expect(rows[1]).not.toHaveTextContent(/checked by hand/i);
+    // The label sits with the name; the right-hand side holds only the rating.
+    expect(within(rows[0]).getByTestId("row-rating")).not.toHaveTextContent(/checked by hand/i);
   });
 });
 

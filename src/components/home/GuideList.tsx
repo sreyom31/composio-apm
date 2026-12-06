@@ -29,9 +29,9 @@ export function GuideList({ guides }: { guides: ReportVersion[] }) {
           <Link href={`/r/${g.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:bg-zinc-50">
             <span className="min-w-0">
               <span className="font-medium text-zinc-900">{g.app.name}</span> <span className="text-zinc-500">{text}</span>
+              {g.seeded && <span className="block text-xs text-violet-800">Checked by hand</span>}
             </span>
-            <span className="flex shrink-0 items-center gap-2">
-              {g.seeded && <span className="text-xs text-violet-800">Checked by hand</span>}
+            <span data-testid="row-rating" className="shrink-0">
               <DifficultyPill path={path} />
             </span>
           </Link>
