@@ -96,8 +96,8 @@ export function GoalLine({
             autoFocus
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="What should your agent do for your users?"
-            aria-label="What should your agent do for your users?"
+            placeholder="e.g. post a message to a channel, read the inbox, create invoices"
+            aria-label="What will your agent do in this app?"
             maxLength={500}
             className="h-9 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-sm"
           />

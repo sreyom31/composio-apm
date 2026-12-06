@@ -58,7 +58,7 @@ describe("a goal from the home page", () => {
     render(<ReportClient report={slack} goal={goal} />);
     await waitFor(() => expect(screen.getByTestId("goal-line")).toHaveTextContent("Showing the path for:"));
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    expect(screen.getByRole("textbox", { name: "What should your agent do for your users?" })).toHaveValue(goal);
+    expect(screen.getByRole("textbox", { name: "What will your agent do in this app?" })).toHaveValue(goal);
   });
 });
 

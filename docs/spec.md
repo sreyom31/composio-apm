@@ -119,7 +119,7 @@ Success for the demo:
 
 ### 5.1 Home page
 - Main input: "Which app do your users need to connect?" Accepts a name ("Xero"), a homepage URL, or a developer docs URL.
-- Optional second field, filled before submitting: "What should your agent do for your users?" Placeholder: "Read invoices and draft payment reminders".
+- Optional second field, filled before submitting: "What will your agent do in this app?" Placeholder: "e.g. post a message to a channel, read the inbox, create invoices". A hint under it says what it changes: "This decides which permissions and reviews apply. Leave it empty and we'll assume the most common use."
 - A short panel: "What's an OAuth app and why might I need one?" with the three-layer diagram.
 - Below: the **library** (section 11): seeded guides first, as cards ordered easiest to hardest with verdict line and evidence level; then the remaining target apps with "Generate guide".
 

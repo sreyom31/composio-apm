@@ -53,13 +53,15 @@ export function SearchForm({ autoFocus = true }: { autoFocus?: boolean }) {
         </div>
       </label>
       <label className="grid gap-1.5">
-        <span className="text-sm text-zinc-600">What should your agent do for your users? <span className="text-zinc-400">(optional)</span></span>
+        <span className="text-sm text-zinc-600">What will your agent do in this app? <span className="text-zinc-400">(optional)</span></span>
         <input
           value={intent}
           onChange={(e) => setIntent(e.target.value)}
-          placeholder="Read invoices and draft payment reminders"
+          placeholder="e.g. post a message to a channel, read the inbox, create invoices"
           className="h-10 rounded-lg border border-zinc-300 bg-white px-4 text-sm outline-none focus:border-zinc-900"
         />
+        {/* Says what the field changes, so "optional" doesn't read as "pointless". */}
+        <span className="text-xs text-zinc-500">This decides which permissions and reviews apply. Leave it empty and we&apos;ll assume the most common use.</span>
       </label>
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
       <p className="text-xs text-zinc-500">Apps with a guide open instantly, on the path that matches your goal. For a new app, an agent reads its developer docs live, in about 4 minutes, and you can watch it work.</p>
