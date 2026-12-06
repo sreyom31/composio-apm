@@ -33,7 +33,8 @@ function splitNote(text: string): [string, string] {
   return m ? [m[1], m[2]] : [text, ""];
 }
 
-const isNote = (e: RunEvent) => e.type === "finding" && Array.isArray((e.data as { sourceIds?: unknown } | undefined)?.sourceIds);
+/** Research notes cite the pages they came from: findings, and warnings such as sources that disagree. */
+const isNote = (e: RunEvent) => (e.type === "finding" || e.type === "warning") && Array.isArray((e.data as { sourceIds?: unknown } | undefined)?.sourceIds);
 
 export function FeedItem({ e, hiddenOnSmall }: { e: RunEvent; hiddenOnSmall?: boolean }) {
   const data = (e.data ?? {}) as { url?: string };
@@ -54,19 +55,20 @@ export function FeedItem({ e, hiddenOnSmall }: { e: RunEvent; hiddenOnSmall?: bo
   if (isNote(e)) {
     const [first, rest] = splitNote(e.message);
     const tag = <span className="text-xs font-normal text-zinc-400"> · not checked yet</span>;
+    const tone = e.type === "warning" ? "text-amber-900" : "text-zinc-900";
     return (
       <li className={li}>
         {dot}
         {rest ? (
           <details className="min-w-0">
-            <summary className="cursor-pointer break-words font-medium text-zinc-900">
+            <summary className={cn("cursor-pointer break-words font-medium", tone)}>
               {first}
               {tag}
             </summary>
             <p className="mt-0.5 break-words text-zinc-600">{rest}</p>
           </details>
         ) : (
-          <p className="min-w-0 break-words font-medium text-zinc-900">
+          <p className={cn("min-w-0 break-words font-medium", tone)}>
             {first}
             {tag}
           </p>

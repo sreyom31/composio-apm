@@ -41,6 +41,18 @@ describe("Feed", () => {
     expect(note).toHaveTextContent(/not checked yet/i);
   });
 
+  test("a research warning that cites sources folds the same way, and keeps its warning colour", () => {
+    const run: RunEvent[] = [
+      { seq: 1, at: "2026-12-06T10:00:00Z", type: "warning", message: "Historical scope guidance conflicts with the current scope. An August 2025 support reply suggested a looked-up value; the current docs list a different scope.", data: { sourceIds: ["S1", "S2"] } },
+    ];
+    const { container } = render(<Feed events={run} />);
+    const summary = container.querySelector("details summary");
+    expect(summary).toHaveTextContent("Historical scope guidance conflicts with the current scope.");
+    expect(summary).not.toHaveTextContent("August 2025");
+    expect(summary?.className).toMatch(/amber/);
+    expect(container.querySelector("details")).toHaveTextContent("An August 2025 support reply");
+  });
+
   test("on small screens only the latest three events show until you ask for all", () => {
     const many: RunEvent[] = Array.from({ length: 6 }, (_, i) => ({ seq: i + 1, at: "2026-12-06T10:00:00Z", type: "warning", message: `Warning ${i + 1}` }));
     render(<Feed events={many} />);
