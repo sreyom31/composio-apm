@@ -1,17 +1,11 @@
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/report/derive";
-import { formatDays, formatMinutes } from "@/lib/report/format";
+import { formatEffort } from "@/lib/report/format";
 import type { Route } from "@/lib/report/route";
 import { DifficultyPill, Section } from "./ui";
 
 function Effort({ path }: { path: Path }) {
-  const wait = formatDays(path.wait);
-  return (
-    <p className="mt-1 text-sm text-zinc-700">
-      <span className="font-medium text-zinc-900">{formatMinutes(path.handsOn)}</span> of your time ·{" "}
-      {wait === "none" ? "no wait for approval" : <><span className="font-medium text-zinc-900">{wait}</span> waiting for approval</>}
-    </p>
-  );
+  return <p className="mt-1 text-sm text-zinc-700">{formatEffort(path.handsOn, path.wait)}</p>;
 }
 
 export function YourRoute({ route, path, appName, changeIntent, footer }: { route: Route; path?: Path; appName: string; changeIntent?: ReactNode; footer?: ReactNode }) {

@@ -38,6 +38,15 @@ export function formatDays(r: Range): string {
   return range(r.max >= 14 && r.min < 14 ? { n: Math.max(1, Math.round(r.min / 7)), unit: "week", plural: "weeks" } : a, b);
 }
 
+/** "20–65 min of your time · no wait for approval", worded so unknowns don't read as numbers. */
+export function formatEffort(handsOn: Range, wait: Range): string {
+  const h = formatMinutes(handsOn);
+  const w = formatDays(wait);
+  const time = h === "unknown" ? "time not established" : h === "none" ? "no hands-on work" : `${h} of your time`;
+  const waiting = w === "unknown" ? "approval wait not established" : w === "none" ? "no wait for approval" : `${w} waiting for approval`;
+  return `${time} · ${waiting}`;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "6 Dec 2026" from an ISO date or timestamp (UTC, so server and browser agree). */

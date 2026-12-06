@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { ReportClient } from "@/components/report/ReportClient";
 import { choicesFromPathId } from "@/lib/report/derive";
-import { formatDays, formatMinutes, DIFFICULTY_LABEL } from "@/lib/report/format";
+import { DIFFICULTY_LABEL, formatEffort } from "@/lib/report/format";
 import { loadReport } from "@/lib/report/load";
 import { toClientReport } from "@/lib/report/public";
 import { chooseRoute, selectPath } from "@/lib/report/route";
@@ -19,8 +19,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const choices = typeof path === "string" ? choicesFromPathId(report, path) : undefined;
   const p = selectPath(report, choices);
   const route = chooseRoute(report, p.combos[0]);
-  const wait = formatDays(p.wait);
-  const own = `${DIFFICULTY_LABEL[p.difficulty].toLowerCase()}, ${formatMinutes(p.handsOn)} of your time, ${wait === "none" ? "no wait for approval" : `${wait} waiting`}`;
+  const own = `${DIFFICULTY_LABEL[p.difficulty].toLowerCase()}, ${formatEffort(p.handsOn, p.wait).replace(" · ", ", ")}`;
   return {
     title:
       route.case === "A"

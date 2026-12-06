@@ -9,13 +9,20 @@ import { cn } from "@/lib/utils";
 import { Feed } from "./Feed";
 
 const STAGES = [
-  ["resolve", "Identify"],
-  ["composio", "Composio"],
-  ["research", "Research"],
-  ["write", "Write"],
-  ["check", "Check"],
+  ["resolve", "Find the app"],
+  ["composio", "Check Composio"],
+  ["research", "Read the docs"],
+  ["write", "Write the guide"],
+  ["check", "Fact-check"],
   ["save", "Save"],
 ] as const;
+
+/** "3:07 of about 4 min" */
+export function formatElapsed(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return `${m}:${s} of about 4 min`;
+}
 
 function Skeleton() {
   return (
@@ -105,13 +112,13 @@ export function Room({ runId }: { runId: string }) {
           {STAGES.map(([id, label]) => {
             const st = status(id);
             return (
-              <li key={id} className={cn("rounded-full px-2 py-0.5 text-xs ring-1 ring-inset", st === "done" && "bg-zinc-900 text-white ring-zinc-900", st === "active" && "animate-pulse bg-white text-zinc-900 ring-zinc-900", st === "pending" && "text-zinc-400 ring-zinc-200")}>
+              <li key={id} className={cn("rounded-full px-2 py-0.5 text-xs ring-1 ring-inset", st === "done" && "bg-zinc-900 text-white ring-zinc-900", st === "active" && !ended && "animate-pulse bg-white text-zinc-900 ring-zinc-900", st === "active" && ended && "bg-rose-50 text-rose-900 ring-rose-300", st === "pending" && "text-zinc-400 ring-zinc-200")}>
                 {label}
               </li>
             );
           })}
         </ol>
-        <p className="mt-2 text-xs text-zinc-500">{lost ? "Not found" : ended ? (ended.type === "done" ? "Finished" : "Stopped early") : `${elapsed}s · usually about 4 minutes`}</p>
+        <p className="mt-2 text-xs text-zinc-500">{lost ? "Not found" : ended ? (ended.type === "done" ? "Finished. Opening your guide…" : "Stopped early") : formatElapsed(elapsed)}</p>
         {lost && (
           <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
             <p>We couldn&apos;t find this investigation. It may have expired.</p>
@@ -131,7 +138,15 @@ export function Room({ runId }: { runId: string }) {
           <Feed events={events} />
         </div>
       </aside>
-      <main className="min-w-0 flex-1">{draft ? <ReportView report={draft} draft /> : <Skeleton />}</main>
+      <main className="min-w-0 flex-1">
+        {draft ? (
+          <ReportView report={draft} draft />
+        ) : ended?.type === "incomplete" || lost ? (
+          <p className="mx-auto max-w-5xl px-4 py-12 text-sm text-zinc-600 sm:px-6">The investigation stopped before a first draft was written. Everything it found is in the feed.</p>
+        ) : (
+          <Skeleton />
+        )}
+      </main>
     </div>
   );
 }

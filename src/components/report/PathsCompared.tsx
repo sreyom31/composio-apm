@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/report/derive";
-import { formatDays, formatMinutes } from "@/lib/report/format";
+import { formatDays, formatEffort, formatMinutes } from "@/lib/report/format";
 import type { Option } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 import { DifficultyPill, Section } from "./ui";
@@ -97,8 +97,7 @@ export function PathsCompared({
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-600">
                       <DifficultyPill d={p.difficulty} />
-                      <span>{formatMinutes(p.handsOn)} of your time</span>
-                      <span>· {formatDays(p.wait) === "none" ? "no waiting" : `${formatDays(p.wait)} waiting`}</span>
+                      <span>{formatEffort(p.handsOn, p.wait)}</span>
                     </span>
                     {p.id === recommendedId && <span className="mt-1.5 block w-fit rounded bg-zinc-900 px-1.5 py-px text-[11px] text-white">{recommendedLabel}</span>}
                   </button>

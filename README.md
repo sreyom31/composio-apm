@@ -9,12 +9,13 @@ Built for the Composio APM Integrations take-home.
 
 ## 60-second tour
 
-1. Open the home page and pick a **verified guide**. These were checked by hand, including real setup attempts for Google and Slack.
-2. Read **Your route** at the top. It says what to do first, the first thing that will block you, and how you'll know it works. "Works" means a second user connects through your Composio auth config and the action succeeds.
-3. Use **Paths compared** to see how the effort changes with who uses your app, what it needs to do, and how many customers connect. Click a row to see its steps.
-4. Click any evidence label (**Tested**, **Documented**, **Community-reported**) to see the source and the exact quote.
-5. Paste an app that isn't in the library and watch the agent investigate it live in about 4 minutes.
-6. Use **Share** (the link keeps the path you chose) or **Copy as markdown** (for a ticket or a coding agent). Every guide is also available as JSON at `/api/guides/<app>.json`.
+1. Open the home page and pick one of the **example guides**. The ones marked "checked by hand" were verified by a person, including real setup attempts for Google and Slack.
+2. Read **Your route** at the top: the answer in one sentence, your options side by side (Composio's managed app today versus your own app's time and wait), what to do first, and how you'll know it works. "Works" means a second user connects through your Composio auth config and the action succeeds.
+3. The line under it says how much to trust the guide: how many statements come from the provider's docs, what we tested, and how many questions are still open.
+4. Under **Your own app**, answer the guide's questions (for example "Where will people connect?") to switch paths. The table compares every path's time, wait and difficulty.
+5. Follow the **Steps**. Each says whether an agent can do it or you take over, and how long it takes. Click any evidence label (**Tested**, **Documented**, **Community-reported**, **Unverified**) to see the source and the exact quote.
+6. Paste an app that isn't in the library and watch the agent investigate it live in about 4 minutes.
+7. Use **Share** (the link keeps the path you chose) or **Copy as markdown** (for a ticket or a coding agent). Every guide is also available as JSON at `/api/guides/<app>.json`.
 
 ## How it works
 

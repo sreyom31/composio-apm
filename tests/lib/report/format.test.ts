@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { asClause, formatDate, formatDays, formatMinutes, sentence } from "@/lib/report/format";
+import { asClause, formatDate, formatDays, formatEffort, formatMinutes, sentence } from "@/lib/report/format";
 
 describe("formatMinutes", () => {
   test("rounds to 5-minute steps outward and uses an en dash", () => {
@@ -43,5 +43,13 @@ describe("sentence helpers", () => {
   test("asClause lower-cases the first letter and drops the full stop, for use mid-sentence", () => {
     expect(asClause("Find, create, and update issues.")).toBe("find, create, and update issues");
     expect(asClause("OAuth apps only.")).toBe("OAuth apps only");
+  });
+});
+
+describe("formatEffort", () => {
+  test("reads naturally for known, none and unknown values", () => {
+    expect(formatEffort({ min: 21, max: 65 }, { min: 0, max: 0 })).toBe("20–65 min of your time · no wait for approval");
+    expect(formatEffort({ min: 30, max: 60 }, { min: 14, max: 42 })).toBe("30–60 min of your time · 2–6 weeks waiting for approval");
+    expect(formatEffort("unknown", "unknown")).toBe("time not established · approval wait not established");
   });
 });

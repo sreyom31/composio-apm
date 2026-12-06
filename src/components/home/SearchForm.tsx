@@ -47,7 +47,7 @@ export function SearchForm({ autoFocus = true }: { autoFocus?: boolean }) {
             className="h-12 flex-1 rounded-lg border border-zinc-300 bg-white px-4 text-base shadow-sm outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10"
           />
           <button type="submit" disabled={busy} className="h-12 rounded-lg bg-zinc-900 px-6 text-base font-medium text-white hover:bg-zinc-800 disabled:opacity-60">
-            {busy ? "Starting…" : "Investigate"}
+            {busy ? "Starting…" : "Get the guide"}
           </button>
         </div>
       </label>
@@ -61,7 +61,7 @@ export function SearchForm({ autoFocus = true }: { autoFocus?: boolean }) {
         />
       </label>
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
-      <p className="text-xs text-zinc-500">Library guides open instantly. New apps take about 4 minutes; you can watch the agent work.</p>
+      <p className="text-xs text-zinc-500">Apps with a guide open instantly. For a new app, an agent reads its developer docs live, in about 4 minutes, and you can watch it work.</p>
     </form>
   );
 }
