@@ -43,10 +43,44 @@ export function FeedItem({ e, hiddenOnSmall }: { e: RunEvent; hiddenOnSmall?: bo
   );
 }
 
+const UNREAD = "Page had no readable text: ";
+
+/** Pages the agent couldn't read say nothing about the app: one line with the count, the addresses on request. */
+function UnreadPages({ urls, hiddenOnSmall }: { urls: string[]; hiddenOnSmall?: boolean }) {
+  return (
+    <li className={cn("gap-2.5 text-sm", hiddenOnSmall ? "hidden lg:flex" : "flex")} data-testid="unread-pages">
+      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT.warning)} aria-hidden />
+      <details className="min-w-0 text-zinc-600">
+        <summary className="cursor-pointer">
+          {urls.length} {urls.length === 1 ? "page" : "pages"} couldn&apos;t be read
+        </summary>
+        <ul className="mt-1 grid gap-0.5 text-xs text-zinc-500">
+          {urls.map((u) => (
+            <li key={u} className="break-all">
+              {u}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  );
+}
+
+type Row = { key: number; event: RunEvent } | { key: number; unread: string[] };
+
 /** Every update on wide screens; the latest three on phones, with "Show all". */
 export function Feed({ events }: { events: RunEvent[] }) {
   const [all, setAll] = useState(false);
-  const shown = events.filter((e) => e.type !== "draft");
+  const rows: Row[] = [];
+  let unread: { key: number; unread: string[] } | null = null;
+  for (const e of events) {
+    if (e.type === "draft") continue;
+    if (e.type === "warning" && e.message.startsWith(UNREAD)) {
+      if (!unread) rows.push((unread = { key: e.seq, unread: [] }));
+      unread.unread.push(e.message.slice(UNREAD.length));
+    } else rows.push({ key: e.seq, event: e });
+  }
+  const shown = rows;
   const cut = all ? 0 : Math.max(0, shown.length - LATEST);
   return (
     <div>
@@ -56,9 +90,9 @@ export function Feed({ events }: { events: RunEvent[] }) {
         </button>
       )}
       <ol className="grid grid-cols-[minmax(0,1fr)] gap-2.5" aria-live="polite">
-        {shown.map((e, i) => (
-          <FeedItem key={e.seq} e={e} hiddenOnSmall={i < cut} />
-        ))}
+        {shown.map((row, i) =>
+          "unread" in row ? <UnreadPages key={row.key} urls={row.unread} hiddenOnSmall={i < cut} /> : <FeedItem key={row.key} e={row.event} hiddenOnSmall={i < cut} />,
+        )}
       </ol>
     </div>
   );

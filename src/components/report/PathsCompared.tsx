@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/report/derive";
-import { formatDays, formatEffort, formatMinutes } from "@/lib/report/format";
+import { formatEffort, formatMinutes, formatWait } from "@/lib/report/format";
 import type { Option } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 import { DifficultyPill, Section } from "./ui";
@@ -97,7 +97,7 @@ export function PathsCompared({
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-600">
                       <DifficultyPill d={p.difficulty} />
-                      <span>{formatEffort(p.handsOn, p.wait)}</span>
+                      <span>{formatEffort(p.handsOn, p)}</span>
                     </span>
                     {p.id === recommendedId && <span className="mt-1.5 block w-fit rounded bg-zinc-900 px-1.5 py-px text-[11px] text-white">{recommendedLabel}</span>}
                   </button>
@@ -134,7 +134,7 @@ export function PathsCompared({
                         {p.id === recommendedId && <span className="mt-1 block w-fit rounded bg-zinc-900 px-1.5 py-px text-[11px] text-white">{recommendedLabel}</span>}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">{formatMinutes(p.handsOn)}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">{formatDays(p.wait)}</td>
+                      <td className="px-3 py-2.5">{formatWait(p)}</td>
                       <td className="px-3 py-2.5 text-right">
                         <DifficultyPill d={p.difficulty} />
                       </td>

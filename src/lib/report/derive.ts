@@ -71,6 +71,11 @@ export function sumHandsOn(steps: Step[]): Range {
  */
 export function criticalWait(steps: Step[]): Range {
   if (steps.some((s) => s.waitDays === "unknown")) return "unknown";
+  return knownWait(steps);
+}
+
+/** The same chain counting only waits with a stated length: what can be said when some waits are unknown. */
+export function knownWait(steps: Step[]): { min: number; max: number } {
   const ends = new Map<string, { min: number; max: number }>();
   let total = { min: 0, max: 0 };
   steps.forEach((s, i) => {
@@ -111,6 +116,10 @@ export type Path = {
   requirements: Requirement[];
   handsOn: Range;
   wait: Range;
+  /** The waits that have a stated length, chained. Equals `wait` when none is unknown. */
+  waitKnown: { min: number; max: number };
+  /** How many steps wait on someone for a length nobody states. */
+  waitOpen: number;
   difficulty: Difficulty;
   blockers: string[];
 };
@@ -195,6 +204,8 @@ export function computePaths(r: ReportVersion): Path[] {
       requirements,
       handsOn: sumHandsOn(steps),
       wait,
+      waitKnown: knownWait(steps),
+      waitOpen: steps.filter((x) => x.waitDays === "unknown").length,
       difficulty: difficultyOf({ status, wait, requirements }),
       blockers: requirements.map((q) => q.name),
     };
@@ -213,4 +224,14 @@ export function computePaths(r: ReportVersion): Path[] {
     paths = kept;
   }
   return paths;
+}
+
+/** Unknowns our own checks created: a statement the cited source didn't back up (see checks.ts, condition-check.ts). */
+export function isUnbacked(u: { why: string }): boolean {
+  return /doesn't support this|couldn't find this in the source/i.test(u.why);
+}
+
+/** Open questions a person wrote down, and statements the fact-check took out: counted apart so the numbers match the lists. */
+export function splitUnknowns<T extends { why: string }>(unknowns: T[]): { open: T[]; unbacked: T[] } {
+  return { open: unknowns.filter((u) => !isUnbacked(u)), unbacked: unknowns.filter(isUnbacked) };
 }

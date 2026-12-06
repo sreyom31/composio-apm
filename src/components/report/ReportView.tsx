@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { computePaths, pathMatches, type Path } from "@/lib/report/derive";
+import { computePaths, pathMatches, splitUnknowns, type Path } from "@/lib/report/derive";
 import { chooseRoute, customerNotes, startsWithoutOwnApp } from "@/lib/report/route";
 import type { ReportVersion, Step } from "@/lib/report/schema";
 import { BlockersPlaybook } from "./BlockersPlaybook";
@@ -60,6 +60,7 @@ export function ReportView({ report, pathId, initialChoices, onPathChange, actio
   const route = useMemo(() => chooseRoute(report, path?.combos[0]), [report, path]);
   const managed = startsWithoutOwnApp(route);
   const notes = useMemo(() => customerNotes(report, route), [report, route]);
+  const unbacked = useMemo(() => splitUnknowns(report.unknowns).unbacked.length, [report]);
   const app = report.app.name;
 
   const select = (id: string) => {
@@ -86,12 +87,14 @@ export function ReportView({ report, pathId, initialChoices, onPathChange, actio
         {notice}
         <YourRoute
           route={route}
-          path={managed ? (goalPath ?? path) : path}
+          // The same path as the page title and the steps below, so one page never shows two estimates.
+          path={path}
           appName={app}
           goalLine={goalLine}
           notes={notes}
           sources={report.sources}
           corrections={report.corrections?.length ?? 0}
+          unbacked={unbacked}
           footer={<TrustLine report={report} draft={draft} />}
         />
       </div>
@@ -125,7 +128,7 @@ export function ReportView({ report, pathId, initialChoices, onPathChange, actio
             nextStepId={nextStepId?.(path, managed)}
             ownApp={managed ? app : undefined}
           />
-          <BlockersPlaybook requirements={path.requirements} sources={report.sources} />
+          <BlockersPlaybook requirements={path.requirements} sources={report.sources} unbacked={unbacked} />
         </>
       )}
       <OpenQuestions report={report} />

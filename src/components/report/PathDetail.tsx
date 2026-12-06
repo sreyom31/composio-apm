@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/report/derive";
-import { formatDays, formatMinutes } from "@/lib/report/format";
+import { formatDays, formatMinutes, formatWait } from "@/lib/report/format";
 import type { SourceRecord, Step } from "@/lib/report/schema";
 import { DifficultyPill, Section } from "./ui";
 import { StepItem } from "./StepItem";
@@ -83,7 +83,7 @@ export function PathDetail({
     >
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Tile label="Your time (our estimate)" value={formatMinutes(path.handsOn)} />
-        <Tile label="Waiting on the provider" value={formatDays(path.wait)} />
+        <Tile label="Waiting on the provider" value={formatWait(path)} />
         <Tile label="Cost" value={hasCost ? "Fees may apply" : feeQuestionOpen ? "No fees found (one fee question open)" : "No fees found"} />
         <Tile label="An agent can do" value={`${agentSteps} of ${path.steps.length} steps`} />
       </div>

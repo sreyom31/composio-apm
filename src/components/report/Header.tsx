@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { evidenceSummary } from "@/lib/report/derive";
+import { evidenceSummary, splitUnknowns } from "@/lib/report/derive";
 import { formatDate } from "@/lib/report/format";
 import type { ReportVersion } from "@/lib/report/schema";
 import { LabelLegend } from "./ui";
@@ -39,8 +39,10 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** How much to trust the guide, in one plain line under the answer. */
 export function TrustLine({ report, draft }: { report: ReportVersion; draft?: boolean }) {
   const s = evidenceSummary(report);
-  const open = report.unknowns.length;
-  const unverified = Math.max(0, s.unknown - open);
+  // The link counts what the section below lists under each heading, so "6 open questions" means six.
+  const { open: openQuestions, unbacked } = splitUnknowns(report.unknowns);
+  const open = openQuestions.length;
+  const unverified = Math.max(0, s.unknown - report.unknowns.length);
   const parts = [
     `Based on ${plural(s.documented, "statement")} from the provider's docs${s.community ? ` and ${s.community} from developer posts` : ""}.`,
     s.tested ? `${s.tested} tested by us.` : "Nothing tested by us yet.",
@@ -50,9 +52,9 @@ export function TrustLine({ report, draft }: { report: ReportVersion; draft?: bo
     <div className="text-sm text-zinc-600">
       <p data-testid="trust-line">
         {parts.join(" ")}{" "}
-        {open > 0 && (
+        {open + unbacked.length > 0 && (
           <a href="#unknowns" className="text-zinc-900 underline underline-offset-4">
-            {plural(open, "open question")} ↓
+            {[open > 0 && plural(open, "open question"), unbacked.length > 0 && `${plural(unbacked.length, "statement")} we couldn't back up`].filter(Boolean).join(" and ")} ↓
           </a>
         )}
         <br />

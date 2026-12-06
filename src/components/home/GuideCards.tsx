@@ -15,7 +15,7 @@ export function GuideCards({ guides }: { guides: ReportVersion[] }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {rows.map(({ g, path, route, ev }) => {
-        const effort = formatEffort(path.handsOn, path.wait);
+        const effort = formatEffort(path.handsOn, path);
         return (
           <li key={g.id}>
             <Link href={`/r/${g.id}`} className="flex h-full flex-col rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-900">

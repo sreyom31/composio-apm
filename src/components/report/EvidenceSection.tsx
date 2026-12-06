@@ -1,13 +1,10 @@
+import { splitUnknowns } from "@/lib/report/derive";
 import { formatDate } from "@/lib/report/format";
-import type { ReportVersion, Unknown } from "@/lib/report/schema";
+import type { ReportVersion } from "@/lib/report/schema";
 import { Disclosure, Section } from "./ui";
 
-/** Unknowns our own checks created: a statement the cited source didn't back up (see checks.ts, condition-check.ts). */
-const isUnbacked = (u: Unknown) => /doesn't support this|couldn't find this in the source/i.test(u.why);
-
 export function OpenQuestions({ report }: { report: ReportVersion }) {
-  const unbacked = report.unknowns.filter(isUnbacked);
-  const open = report.unknowns.filter((u) => !isUnbacked(u));
+  const { open, unbacked } = splitUnknowns(report.unknowns);
   return (
     <Section id="unknowns" title="What we couldn't establish">
       {report.unknowns.length === 0 ? (

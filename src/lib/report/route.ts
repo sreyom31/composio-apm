@@ -40,7 +40,7 @@ const NO_OAUTH = new Set(["api-keys-only", "no-public-api"]);
 const KEY_SCHEMES = new Set(["API_KEY", "BEARER_TOKEN"]);
 
 /** How Composio can connect the app: by OAuth, by a key the user pastes, or both. Unknown on older guides. */
-function composioAuth(r: ReportVersion): { oauth: boolean; key: boolean } | undefined {
+function composioAuth(r: { composio: { authSchemes?: string[] } }): { oauth: boolean; key: boolean } | undefined {
   const schemes = r.composio.authSchemes;
   if (!schemes?.length) return undefined;
   return { oauth: schemes.some((s) => /^OAUTH/.test(s)), key: schemes.some((s) => KEY_SCHEMES.has(s)) };
@@ -181,4 +181,43 @@ export function customerNotes(r: ReportVersion, route: Route): CustomerNote[] {
   }
   if (route.launchNote) notes.push({ text: route.launchNote });
   return notes;
+}
+
+export type EarlyVerdict = { headline: string; nextAction?: Route["nextAction"]; pending: string };
+
+/**
+ * What can honestly be said the moment the Composio check returns, before any research: shown in the
+ * investigation room so the first decision doesn't wait four minutes for the guide.
+ */
+export function earlyVerdict(app: string, composio: { managed: "yes" | "no" | "unknown"; authSchemes?: string[] }): EarlyVerdict {
+  const auth = composioAuth({ composio });
+  if (auth?.key && !auth.oauth) {
+    return {
+      headline: `Composio connects ${app} with an API key, not OAuth, so there's no OAuth app to register and no review.`,
+      nextAction: {
+        title: `Create ${aOrAn(app)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.`,
+        url: COMPOSIO_AUTH_CONFIGS_URL,
+        cta: COMPOSIO_CTA,
+      },
+      pending: `Still to come: what ${app}'s own rules say about keys and API access.`,
+    };
+  }
+  if (composio.managed === "yes") {
+    return {
+      headline: `You can probably start today with no OAuth setup: Composio already runs an OAuth app for ${app}.`,
+      nextAction: {
+        title: `Create ${aOrAn(app)} auth config in Composio using managed auth, connect a test user, and run one action.`,
+        url: COMPOSIO_AUTH_CONFIGS_URL,
+        cta: COMPOSIO_CTA,
+      },
+      pending: `Still to come: whether Composio's app covers what your agent needs, and what your own ${app} app would take.`,
+    };
+  }
+  return {
+    headline:
+      composio.managed === "no"
+        ? `You'll need your own ${app} OAuth app: Composio has no managed app for it.`
+        : `We couldn't confirm whether Composio runs a managed OAuth app for ${app}. If it doesn't, you'll need your own.`,
+    pending: `Still to come: the steps, how long they take, and whether ${app} reviews apps before launch.`,
+  };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { asClause, formatDate, formatDays, formatEffort, formatMinutes, sentence } from "@/lib/report/format";
+import { asClause, formatDate, formatDays, formatEffort, formatMinutes, formatWait, sentence } from "@/lib/report/format";
 
 describe("formatMinutes", () => {
   test("rounds to 5-minute steps outward and uses an en dash", () => {
@@ -24,6 +24,24 @@ describe("formatDays", () => {
     expect(formatDays({ min: 2, max: 5 })).toBe("2–5 days");
     expect(formatDays({ min: 14, max: 42 })).toBe("2–6 weeks");
     expect(formatDays({ min: 0, max: 0 })).toBe("none");
+  });
+
+  test("a wait that can be zero reads as an upper bound, not a range that starts at one", () => {
+    expect(formatDays({ min: 0, max: 14 })).toBe("up to 2 weeks");
+    expect(formatDays({ min: 0, max: 3 })).toBe("up to 3 days");
+    expect(formatDays({ min: 0, max: 1 })).toBe("up to 1 day");
+  });
+});
+
+describe("formatWait", () => {
+  test("says the waits we know when another has no stated length", () => {
+    expect(formatWait({ wait: "unknown", waitKnown: { min: 0, max: 84 }, waitOpen: 2 })).toBe("up to 12 weeks, plus 2 waits of unknown length");
+    expect(formatWait({ wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("1 wait of unknown length");
+  });
+
+  test("is the plain total when every wait has a length", () => {
+    expect(formatWait({ wait: { min: 14, max: 42 }, waitKnown: { min: 14, max: 42 }, waitOpen: 0 })).toBe("2–6 weeks");
+    expect(formatWait({ wait: { min: 0, max: 0 }, waitKnown: { min: 0, max: 0 }, waitOpen: 0 })).toBe("none");
   });
 });
 
@@ -51,5 +69,12 @@ describe("formatEffort", () => {
     expect(formatEffort({ min: 21, max: 65 }, { min: 0, max: 0 })).toBe("20–65 min of your time · no wait for approval");
     expect(formatEffort({ min: 30, max: 60 }, { min: 14, max: 42 })).toBe("30–60 min of your time · 2–6 weeks waiting for approval");
     expect(formatEffort("unknown", "unknown")).toBe("time not established · approval wait not established");
+  });
+
+  test("a path with open-ended waits still states the review time that is published", () => {
+    expect(formatEffort({ min: 300, max: 1080 }, { wait: "unknown", waitKnown: { min: 0, max: 84 }, waitOpen: 2 })).toBe(
+      "5–18 hours of your time · up to 12 weeks waiting for approval, plus 2 waits of unknown length",
+    );
+    expect(formatEffort({ min: 80, max: 270 }, { wait: "unknown", waitKnown: { min: 0, max: 0 }, waitOpen: 1 })).toBe("80 min–4.5 hours of your time · 1 wait of unknown length");
   });
 });

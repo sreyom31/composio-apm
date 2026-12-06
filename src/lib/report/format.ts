@@ -33,17 +33,44 @@ function daysPart(d: number): Part {
 export function formatDays(r: Range): string {
   if (r === "unknown") return "unknown";
   if (r.max === 0) return "none";
+  // A wait that can be zero is an upper bound ("up to 10 business days"), not a range starting at 1.
+  if (r.min === 0) {
+    const m = daysPart(r.max);
+    return `up to ${m.n} ${m.n === 1 ? m.unit : m.plural}`;
+  }
   const a = daysPart(r.min);
   const b = daysPart(r.max);
   return range(r.max >= 14 && r.min < 14 ? { n: Math.max(1, Math.round(r.min / 7)), unit: "week", plural: "weeks" } : a, b);
 }
 
+/** A path's wait: the total when every wait has a length, otherwise the known part and how many waits have none. */
+export type WaitParts = { wait: Range; waitKnown: { min: number; max: number }; waitOpen: number };
+
+const openWaits = (n: number) => `${n} ${n === 1 ? "wait" : "waits"} of unknown length`;
+
+/**
+ * "2–12 weeks, plus 2 waits of unknown length": says the waits we do know instead of "unknown"
+ * whenever one step's wait has no stated length.
+ */
+export function formatWait(p: WaitParts): string {
+  if (p.wait !== "unknown") return formatDays(p.wait);
+  if (p.waitOpen === 0) return "unknown";
+  return p.waitKnown.max > 0 ? `${formatDays(p.waitKnown)}, plus ${openWaits(p.waitOpen)}` : openWaits(p.waitOpen);
+}
+
 /** "20–65 min of your time · no wait for approval", worded so unknowns don't read as numbers. */
-export function formatEffort(handsOn: Range, wait: Range): string {
+export function formatEffort(handsOn: Range, wait: Range | WaitParts): string {
   const h = formatMinutes(handsOn);
-  const w = formatDays(wait);
   const time = h === "unknown" ? "time not established" : h === "none" ? "no hands-on work" : `${h} of your time`;
-  const waiting = w === "unknown" ? "approval wait not established" : w === "none" ? "no wait for approval" : `${w} waiting for approval`;
+  const parts: WaitParts | null = typeof wait === "object" && "waitOpen" in wait ? wait : null;
+  const total = parts ? parts.wait : (wait as Range);
+  const w = formatDays(total);
+  let waiting: string;
+  if (w === "none") waiting = "no wait for approval";
+  else if (w !== "unknown") waiting = `${w} waiting for approval`;
+  else if (!parts || parts.waitOpen === 0) waiting = "approval wait not established";
+  else if (parts.waitKnown.max > 0) waiting = `${formatDays(parts.waitKnown)} waiting for approval, plus ${openWaits(parts.waitOpen)}`;
+  else waiting = openWaits(parts.waitOpen);
   return `${time} · ${waiting}`;
 }
 

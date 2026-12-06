@@ -4,12 +4,25 @@ import { EvidenceChip } from "./EvidenceChip";
 import { Section } from "./ui";
 
 /** Requirements on this path that have something to say: the rule, its cost, why reviews fail. */
-export function BlockersPlaybook({ requirements, sources }: { requirements: Requirement[]; sources: SourceRecord[] }) {
+export function BlockersPlaybook({ requirements, sources, unbacked = 0 }: { requirements: Requirement[]; sources: SourceRecord[]; unbacked?: number }) {
   const items = requirements.filter((q) => q.condition || q.cost || q.rejectionReasons?.length);
   return (
     <Section id="blocks" title="What could slow you down">
       {items.length === 0 ? (
-        <p className="text-sm text-zinc-600">Nothing on this path needs the provider&apos;s approval.</p>
+        <p className="text-sm text-zinc-600">
+          {unbacked > 0 ? (
+            <>
+              Nothing we could confirm on this path needs the provider&apos;s approval. {unbacked} {unbacked === 1 ? "statement" : "statements"} didn&apos;t hold up against{" "}
+              {unbacked === 1 ? "its source" : "their sources"} and {unbacked === 1 ? "is" : "are"} listed{" "}
+              <a href="#unknowns" className="text-zinc-900 underline underline-offset-4">
+                below
+              </a>
+              ; check {unbacked === 1 ? "it" : "them"} before you rely on this.
+            </>
+          ) : (
+            <>Nothing on this path needs the provider&apos;s approval.</>
+          )}
+        </p>
       ) : (
         <ul className="grid gap-3">
           {items.map((q) => (

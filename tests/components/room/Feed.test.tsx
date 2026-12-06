@@ -29,6 +29,25 @@ describe("Feed", () => {
   });
 });
 
+describe("pages the agent couldn't read", () => {
+  test("fold into one line with the count, wherever they fall in the log", () => {
+    const run: RunEvent[] = [
+      { seq: 1, at: "2026-12-06T10:00:00Z", type: "source", message: "Read App manifest", data: { id: "S1", url: "https://developers.miro.com/docs/app-manifest", kind: "official" } },
+      { seq: 2, at: "2026-12-06T10:00:01Z", type: "warning", message: "Page had no readable text: https://www.reddit.com/r/miro/a/" },
+      { seq: 3, at: "2026-12-06T10:00:02Z", type: "finding", message: "Review takes 8 to 12 weeks", data: { sourceIds: ["S1"] } },
+      { seq: 4, at: "2026-12-06T10:00:03Z", type: "warning", message: "Page had no readable text: https://help.miro.com/b" },
+      { seq: 5, at: "2026-12-06T10:00:04Z", type: "warning", message: "Page fetch budget used up; finishing with what we have." },
+    ];
+    render(<Feed events={run} />);
+    const folded = screen.getByTestId("unread-pages");
+    expect(folded).toHaveTextContent("2 pages couldn't be read");
+    expect(folded).toHaveTextContent("https://help.miro.com/b");
+    expect(screen.queryByText(/Page had no readable text/)).not.toBeInTheDocument();
+    // Other warnings still stand on their own.
+    expect(screen.getByText("Page fetch budget used up; finishing with what we have.")).toBeInTheDocument();
+  });
+});
+
 describe("formatElapsed", () => {
   test("minutes and seconds against the usual run time", () => {
     expect(formatElapsed(187)).toBe("3:07 of about 4 min");

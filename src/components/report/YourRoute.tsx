@@ -14,8 +14,21 @@ function hostOf(url: string): string {
   }
 }
 
-function Effort({ path }: { path: Path }) {
-  return <p className="mt-1 text-sm text-zinc-700">{formatEffort(path.handsOn, path.wait)}</p>;
+function Effort({ path, unbacked }: { path: Path; unbacked: number }) {
+  return (
+    <>
+      <p className="mt-1 text-sm text-zinc-700">{formatEffort(path.handsOn, path)}</p>
+      {/* The estimate is built from the steps that survived the fact-check; say so when some statements didn't. */}
+      {unbacked > 0 && (
+        <p className="mt-1 text-sm text-amber-900" data-testid="estimate-caveat">
+          {unbacked} {unbacked === 1 ? "statement" : "statements"} couldn&apos;t be confirmed and {unbacked === 1 ? "was" : "were"} left out of this estimate.{" "}
+          <a href="#unknowns" className="underline underline-offset-4">
+            See {unbacked === 1 ? "it" : "them"} ↓
+          </a>
+        </p>
+      )}
+    </>
+  );
 }
 
 export function YourRoute({
@@ -26,6 +39,7 @@ export function YourRoute({
   notes = [],
   sources = [],
   corrections = 0,
+  unbacked = 0,
   footer,
 }: {
   route: Route;
@@ -36,6 +50,8 @@ export function YourRoute({
   notes?: CustomerNote[];
   sources?: SourceRecord[];
   corrections?: number;
+  /** Statements the fact-check removed from this guide. */
+  unbacked?: number;
   footer?: ReactNode;
 }) {
   const managed = startsWithoutOwnApp(route);
@@ -80,7 +96,7 @@ export function YourRoute({
                   <DifficultyPill d={path.difficulty} />
                 </span>
               </p>
-              <Effort path={path} />
+              <Effort path={path} unbacked={unbacked} />
               {managed && (
                 <a href="#paths" className="mt-1 inline-block text-sm text-zinc-900 underline underline-offset-4">
                   Compare your options ↓

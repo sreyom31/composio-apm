@@ -20,7 +20,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const choices = typeof path === "string" ? choicesFromPathId(report, path) : undefined;
   const p = selectPath(report, choices);
   const route = chooseRoute(report, p.combos[0]);
-  const own = `${DIFFICULTY_LABEL[p.difficulty].toLowerCase()}, ${formatEffort(p.handsOn, p.wait).replace(" · ", ", ")}`;
+  const own = `${DIFFICULTY_LABEL[p.difficulty].toLowerCase()}, ${formatEffort(p.handsOn, p).replace(" · ", ", ")}`;
   return {
     title:
       route.case === "A"

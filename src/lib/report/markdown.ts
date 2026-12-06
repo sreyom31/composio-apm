@@ -1,5 +1,5 @@
 import { choicesFromPathId, labelOf } from "./derive";
-import { formatDate, formatDays, formatMinutes } from "./format";
+import { formatDate, formatMinutes, formatWait } from "./format";
 import { chooseRoute, customerNotes, selectPath } from "./route";
 import type { ReportVersion } from "./schema";
 
@@ -32,7 +32,7 @@ export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string, 
   out.push("");
   out.push(`## Path: ${path.label}`);
   out.push("");
-  out.push(`Hands-on: ${formatMinutes(path.handsOn)} · Waiting on the provider: ${formatDays(path.wait)}`);
+  out.push(`Hands-on: ${formatMinutes(path.handsOn)} · Waiting: ${formatWait(path)}`);
   out.push("");
   for (const s of path.steps) {
     const human = s.lane === "you" ? ` — HUMAN REQUIRED: ${s.humanReason ?? "needs you"}` : "";
