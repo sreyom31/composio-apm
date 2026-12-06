@@ -114,6 +114,8 @@ export const ComposioInfoSchema = z.object({
   managed: z.enum(["yes", "no", "unknown"]),
   toolkitSlug: z.string().optional(),
   managedScopes: z.array(z.string()).optional(),
+  /** Every auth method Composio can connect the app with (OAUTH2, API_KEY, …); absent on older guides. */
+  authSchemes: z.array(z.string()).optional(),
   coversIntent: z.enum(["yes", "no", "unknown"]),
   outgrowReasons: z
     .array(z.object({ reason: z.string(), relevant: z.boolean(), note: z.string().optional() }))

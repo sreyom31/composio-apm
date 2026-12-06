@@ -5,6 +5,8 @@ export type ComposioResult = {
   managed: "yes" | "no" | "unknown";
   toolkitSlug?: string;
   managedScopes?: string[];
+  /** Every auth method Composio can connect this toolkit with, e.g. OAUTH2, API_KEY. */
+  authSchemes?: string[];
   description?: string;
   categories?: string[];
   note?: string;
@@ -14,6 +16,7 @@ type ToolkitResponse = {
   slug: string;
   name: string;
   composio_managed_auth_schemes?: string[];
+  auth_config_details?: { mode?: string }[];
   composio_managed_auth?: { is_default?: boolean; mode?: string; scopes?: { available?: string[] } }[];
   meta?: { description?: string; categories?: { name: string }[] };
 };
@@ -40,6 +43,7 @@ export async function checkComposio(app: ResolvedApp, deps: { fetch: typeof fetc
         managed: oauthManaged ? "yes" : "no",
         toolkitSlug: t.slug,
         managedScopes: oauthManaged ? app0?.scopes?.available : undefined,
+        authSchemes: [...new Set((t.auth_config_details ?? []).flatMap((a) => (a.mode ? [a.mode.toUpperCase()] : [])))],
         description: t.meta?.description,
         categories: t.meta?.categories?.map((c) => c.name),
       };

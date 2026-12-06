@@ -186,6 +186,10 @@ describe("composeVersion", () => {
   test("medium when some are community-only", () => {
     expect(composeVersion({ ...base, draft, complete: true }).confidence).toBe("medium");
   });
+  test("keeps the ways Composio can connect the app", () => {
+    const v = composeVersion({ ...base, composio: { ...base.composio, authSchemes: ["OAUTH2", "API_KEY"] }, draft, complete: true });
+    expect(v.composio.authSchemes).toEqual(["OAUTH2", "API_KEY"]);
+  });
   test("low for incomplete runs", () => {
     expect(composeVersion({ ...base, draft, complete: false }).confidence).toBe("low");
   });

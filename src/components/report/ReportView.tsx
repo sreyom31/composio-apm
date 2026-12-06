@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { computePaths, pathMatches, type Path } from "@/lib/report/derive";
-import { chooseRoute } from "@/lib/report/route";
+import { chooseRoute, startsWithoutOwnApp } from "@/lib/report/route";
 import type { ReportVersion, Step } from "@/lib/report/schema";
 import { BlockersPlaybook } from "./BlockersPlaybook";
 import { CorrectionsPanel } from "./CorrectionsPanel";
@@ -47,7 +47,7 @@ export function ReportView({ report, pathId, onPathChange, actions, changeIntent
   );
   const path = paths.find((p) => p.id === selectedId) ?? paths[0];
   const route = useMemo(() => chooseRoute(report, path?.combos[0]), [report, path]);
-  const managed = route.case === "A";
+  const managed = startsWithoutOwnApp(route);
   const app = report.app.name;
 
   const select = (id: string) => {
@@ -79,7 +79,7 @@ export function ReportView({ report, pathId, onPathChange, actions, changeIntent
             title={managed ? `Your own ${app} app` : "Your situation"}
             intro={
               <>
-                {managed && <OutgrowPanel report={report} />}
+                {route.case === "A" && <OutgrowPanel report={report} />}
                 <p className="mb-4 text-sm text-zinc-600">
                   {managed ? `If you register your own ${app} app, the work depends on your answers below.` : "The work depends on your answers below."}
                   {report.keyQuestion && <> The one that matters most: {report.keyQuestion}</>}

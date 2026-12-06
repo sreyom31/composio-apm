@@ -31,6 +31,15 @@ describe("checkComposio", () => {
     expect((await checkComposio(app, { fetch: boom, apiKey: "k" })).managed).toBe("unknown");
   });
 
+  test("lists every way Composio can connect the app, managed or not", async () => {
+    const body = { ...gmail, slug: "openai", composio_managed_auth_schemes: [], composio_managed_auth: [], auth_config_details: [{ mode: "API_KEY", name: "openai_api_key" }] };
+    const r = await checkComposio(app, { fetch: respond(200, body), apiKey: "k" });
+    expect(r.managed).toBe("no");
+    expect(r.authSchemes).toEqual(["API_KEY"]);
+    const both = { ...body, auth_config_details: [{ mode: "OAUTH2" }, { mode: "API_KEY" }, { mode: "API_KEY" }] };
+    expect((await checkComposio(app, { fetch: respond(200, both), apiKey: "k" })).authSchemes).toEqual(["OAUTH2", "API_KEY"]);
+  });
+
   test("unknown without an API key", async () => {
     expect((await checkComposio(app, { fetch: respond(200, gmail) })).managed).toBe("unknown");
   });

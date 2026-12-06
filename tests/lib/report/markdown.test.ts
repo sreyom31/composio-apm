@@ -27,6 +27,11 @@ describe("toMarkdown", () => {
     for (const s of google.sources) expect(md).toContain(s.url);
     expect(md).toContain(url);
   });
+
+  test("includes the API-key option when Composio accepts a key", () => {
+    const g = { ...google, composio: { ...google.composio, managed: "no" as const, coversIntent: "no" as const, authSchemes: ["OAUTH2", "API_KEY"] } };
+    expect(toMarkdown(g, "public.read-inbox", url)).toContain("Composio also accepts an API key for Google (Gmail).");
+  });
 });
 
 describe("toPublicJson", () => {

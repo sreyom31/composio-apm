@@ -13,7 +13,7 @@ export function emptyDraft(app: ResolvedApp, composio: ComposioResult, reason: s
   return {
     app: { name: app.name, slug: app.slug, domain: app.domain, devSite: app.devSite },
     status: { testing: "unconfirmed", launch: "unconfirmed" },
-    composio: { managed: composio.managed, toolkitSlug: composio.toolkitSlug, managedScopes: composio.managedScopes, coversIntent: "unknown" },
+    composio: { managed: composio.managed, toolkitSlug: composio.toolkitSlug, managedScopes: composio.managedScopes, authSchemes: composio.authSchemes, coversIntent: "unknown" },
     options: [],
     defaultChoices: {},
     baseSteps: [],
@@ -67,6 +67,7 @@ export function composeVersion(input: {
       managed: composio.managed,
       toolkitSlug: composio.toolkitSlug ?? draft.composio.toolkitSlug,
       managedScopes: composio.managedScopes ?? draft.composio.managedScopes,
+      authSchemes: composio.authSchemes,
       coversIntent: composio.managed === "yes" ? draft.composio.coversIntent : "no",
     },
     sources: input.sources.map((s) => ({ ...s, link: input.links[s.url] ?? s.link })),

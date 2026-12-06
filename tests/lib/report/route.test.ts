@@ -69,4 +69,29 @@ describe("chooseRoute", () => {
     expect(r.launchNote).toContain("Restricted scope security assessment");
     expect(chooseRoute(google).launchNote).toBeUndefined();
   });
+
+  test("API-key route when Composio connects the app with keys only", () => {
+    const k: ReportVersion = { ...xero, composio: { ...xero.composio, managed: "no", authSchemes: ["API_KEY"] } };
+    const r = chooseRoute(k);
+    expect(r.case).toBe("key");
+    expect(r.recommendation.startsWith("Composio connects Xero with an API key, not OAuth.")).toBe(true);
+    expect(r.nextAction.title).toContain("API key");
+    expect(r.firstBlocker).toBeUndefined();
+    expect(r.keyOption).toBeUndefined();
+  });
+
+  test("mentions the API-key option when Composio accepts OAuth or a key", () => {
+    const k: ReportVersion = { ...xero, composio: { ...xero.composio, managed: "no", authSchemes: ["OAUTH2", "API_KEY"] } };
+    const r = chooseRoute(k);
+    expect(r.case).toBe("B");
+    expect(r.keyOption).toBe("Composio also accepts an API key for Xero. If each of your users can create their own key, that skips the OAuth app and any review.");
+  });
+
+  test("no API-key note for OAuth-only apps, older guides, or when Composio's managed app already covers it", () => {
+    expect(chooseRoute(xero).keyOption).toBeUndefined();
+    expect(chooseRoute({ ...xero, composio: { ...xero.composio, authSchemes: ["OAUTH2"] } }).keyOption).toBeUndefined();
+    const g: ReportVersion = { ...google, composio: { ...google.composio, authSchemes: ["OAUTH2", "API_KEY"] } };
+    expect(chooseRoute(g).case).toBe("A");
+    expect(chooseRoute(g).keyOption).toBeUndefined();
+  });
 });

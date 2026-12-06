@@ -6,7 +6,8 @@ export const FINISH_LINE =
   "You'll know it works when a second user (a different account or workspace) authorizes through your Composio auth config and the action succeeds.";
 
 export type Route = {
-  case: "A" | "A2" | "B" | "no-oauth" | "unconfirmed";
+  /** "key": Composio connects the app with API keys only, so no OAuth app is needed. */
+  case: "A" | "A2" | "B" | "key" | "no-oauth" | "unconfirmed";
   pathId: string;
   recommendation: string;
   assumption?: string;
@@ -15,6 +16,8 @@ export type Route = {
   finishLine: string;
   launchNote?: string;
   keyQuestion?: string;
+  /** Set when Composio also accepts an API key, which can skip the OAuth app entirely. */
+  keyOption?: string;
   /** Set when the route leans on community reports or unverified claims (spec 9). */
   caution?: string;
 };
@@ -29,6 +32,19 @@ export function selectPath(r: ReportVersion, choices?: Record<string, string>): 
 }
 
 const NO_OAUTH = new Set(["api-keys-only", "no-public-api"]);
+const KEY_SCHEMES = new Set(["API_KEY", "BEARER_TOKEN"]);
+
+/** How Composio can connect the app: by OAuth, by a key the user pastes, or both. Unknown on older guides. */
+function composioAuth(r: ReportVersion): { oauth: boolean; key: boolean } | undefined {
+  const schemes = r.composio.authSchemes;
+  if (!schemes?.length) return undefined;
+  return { oauth: schemes.some((s) => /^OAUTH/.test(s)), key: schemes.some((s) => KEY_SCHEMES.has(s)) };
+}
+
+/** Routes where the developer can start without registering an OAuth app. */
+export function startsWithoutOwnApp(route: Route): boolean {
+  return route.case === "A" || route.case === "key";
+}
 
 function cautionFor(r: ReportVersion, path: Path): string | undefined {
   const claims: Claim[] = [];
@@ -53,6 +69,20 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     assumption: !r.intent && r.assumedIntent ? `Assuming your agent will ${asClause(r.assumedIntent)}.` : undefined,
   };
 
+  const auth = composioAuth(r);
+  if (auth?.key && !auth.oauth) {
+    return {
+      ...base,
+      case: "key",
+      recommendation: `Composio connects ${app} with an API key, not OAuth. Each of your users creates a key in ${app} and pastes it when they connect, so there's no OAuth app to register and no review. The OAuth details below only matter if you connect ${app} some other way.`,
+      nextAction: { title: `Create a ${app} auth config in Composio using API key auth, connect a test user with their own key, and run one action.` },
+    };
+  }
+  const keyOption =
+    auth?.key && auth.oauth
+      ? `Composio also accepts an API key for ${app}. If each of your users can create their own key, that skips the OAuth app and any review.`
+      : undefined;
+
   const publicPaths = paths.filter((p) => p.choices.audience !== "testing");
   const hardest = publicPaths[publicPaths.length - 1];
   const extra = hardest ? hardest.requirements.filter((q) => !path.requirements.some((x) => x.id === q.id)) : [];
@@ -76,6 +106,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     return {
       ...base,
       case: "unconfirmed",
+      keyOption,
       recommendation: `We couldn't confirm that ${app} lets outside developers register OAuth apps. Ask before you plan around it.`,
       nextAction: {
         title: `Ask ${app}'s developer support: can third-party developers register OAuth apps, which permissions need review, and how long does approval take?`,
@@ -105,6 +136,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
   return {
     ...base,
     case: r.composio.managed === "yes" ? "A2" : "B",
+    keyOption,
     caution: cautionFor(r, path),
     recommendation: partner
       ? `${own} Public use of ${app}'s API needs partner approval: you can build and test first, but apply to their partner programme early.`

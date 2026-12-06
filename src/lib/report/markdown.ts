@@ -15,6 +15,7 @@ export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string):
   out.push("## Your route");
   out.push("");
   out.push(route.recommendation);
+  if (route.keyOption) out.push("", route.keyOption);
   if (route.assumption) out.push("", route.assumption);
   if (route.keyQuestion) out.push("", `Key question: ${route.keyQuestion}`);
   out.push("", `Next: ${route.nextAction.title}${route.nextAction.url ? ` (${route.nextAction.url})` : ""}`);

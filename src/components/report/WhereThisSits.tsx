@@ -1,4 +1,4 @@
-import type { Route } from "@/lib/report/route";
+import { startsWithoutOwnApp, type Route } from "@/lib/report/route";
 import type { ReportVersion } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 import { Term } from "./Term";
@@ -6,25 +6,26 @@ import { Disclosure } from "./ui";
 
 /** The three layers, with the one you work on next highlighted (spec 6.3). */
 export function WhereThisSits({ report, route }: { report: ReportVersion; route: Route }) {
-  const managed = route.case === "A";
+  const managed = startsWithoutOwnApp(route);
+  const viaKey = route.case === "key";
   const app = report.app.name;
   const layers = [
     {
       title: <>Your <Term id="oauth-app">OAuth app</Term></>,
       where: `At ${app}`,
-      line: managed ? "Composio's app covers this for now." : `You register this with ${app} first.`,
+      line: viaKey ? "Not needed: Composio connects with an API key." : managed ? "Composio's app covers this for now." : `You register this with ${app} first.`,
       active: !managed,
     },
     {
       title: <>Your Composio <Term id="auth-config">auth config</Term></>,
       where: "In Composio",
-      line: managed ? "Create one using Composio's managed app." : "Paste your client ID and secret here.",
+      line: viaKey ? "Create one using API key auth." : managed ? "Create one using Composio's managed app." : "Paste your client ID and secret here.",
       active: managed,
     },
     {
       title: <>Your users&apos; connections</>,
       where: "Each of your users",
-      line: "They approve access once; Composio stores their tokens.",
+      line: viaKey ? "Each pastes their own API key once; Composio stores it." : "They approve access once; Composio stores their tokens.",
       active: false,
     },
   ];

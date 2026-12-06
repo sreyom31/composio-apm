@@ -42,6 +42,20 @@ describe("ReportView", () => {
     expect(card).toHaveTextContent("Your own Google (Gmail) app");
   });
 
+  test("route card leads with the API key when Composio connects the app with keys only", () => {
+    const k: ReportVersion = { ...xero, composio: { ...xero.composio, managed: "no", authSchemes: ["API_KEY"] } };
+    render(<ReportView report={k} />);
+    const card = screen.getByTestId("route-card");
+    expect(card).toHaveTextContent("Start now with an API key");
+    expect(card).toHaveTextContent("Your own Xero OAuth app, if you ever need it");
+  });
+
+  test("route card notes the API-key option when Composio accepts OAuth or a key", () => {
+    const k: ReportVersion = { ...xero, composio: { ...xero.composio, managed: "no", authSchemes: ["OAUTH2", "API_KEY"] } };
+    render(<ReportView report={k} />);
+    expect(screen.getByTestId("route-card")).toHaveTextContent("Composio also accepts an API key for Xero.");
+  });
+
   test("outgrow reasons only appear when Composio manages the app", () => {
     const { unmount } = render(<ReportView report={google} />);
     expect(screen.getByText(/When you'd want your own app/)).toBeInTheDocument();

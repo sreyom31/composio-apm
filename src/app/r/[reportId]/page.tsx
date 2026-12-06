@@ -24,7 +24,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title:
       route.case === "A"
         ? `${report.app.name} OAuth setup: start today on Composio's app (own app: ${own})`
-        : `${report.app.name} OAuth setup: ${own}`,
+        : route.case === "key"
+          ? `${report.app.name} setup: start today with an API key (own OAuth app: ${own})`
+          : `${report.app.name} OAuth setup: ${own}`,
     description: route.recommendation,
   };
 }

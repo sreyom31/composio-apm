@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/report/derive";
 import { formatEffort } from "@/lib/report/format";
-import type { Route } from "@/lib/report/route";
+import { startsWithoutOwnApp, type Route } from "@/lib/report/route";
 import { DifficultyPill, Section } from "./ui";
 
 function Effort({ path }: { path: Path }) {
@@ -9,12 +9,14 @@ function Effort({ path }: { path: Path }) {
 }
 
 export function YourRoute({ route, path, appName, changeIntent, footer }: { route: Route; path?: Path; appName: string; changeIntent?: ReactNode; footer?: ReactNode }) {
-  const managed = route.case === "A";
+  const managed = startsWithoutOwnApp(route);
+  const viaKey = route.case === "key";
   const next = route.nextAction;
   return (
     <Section id="route" title="Your route">
       <div data-testid="route-card" className="rounded-xl border border-zinc-900/10 bg-zinc-50 p-5 sm:p-6">
         <p className="text-lg leading-snug font-medium text-zinc-900 sm:text-xl">{route.recommendation}</p>
+        {route.keyOption && <p className="mt-2 text-sm text-zinc-700">{route.keyOption}</p>}
         {route.assumption && (
           <p className="mt-2 text-sm text-zinc-600">
             {route.assumption} {changeIntent}
@@ -25,7 +27,7 @@ export function YourRoute({ route, path, appName, changeIntent, footer }: { rout
           <div className={managed ? "mt-5 grid gap-3 sm:grid-cols-2" : "mt-5"}>
             {managed && (
               <div className="rounded-lg border border-zinc-900 bg-white p-4">
-                <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">Start now with Composio&apos;s app</p>
+                <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">{viaKey ? "Start now with an API key" : <>Start now with Composio&apos;s app</>}</p>
                 <p className="mt-1 text-sm text-zinc-700">
                   <span className="font-medium text-zinc-900">About 10 min</span> · no OAuth app to register
                 </p>
@@ -33,7 +35,7 @@ export function YourRoute({ route, path, appName, changeIntent, footer }: { rout
             )}
             <div className="rounded-lg border border-zinc-200 bg-white p-4">
               <p className="flex items-center justify-between gap-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">
-                <span>{managed ? `Your own ${appName} app, when you need it` : `Your ${appName} app`}</span>
+                <span>{viaKey ? `Your own ${appName} OAuth app, if you ever need it` : managed ? `Your own ${appName} app, when you need it` : `Your ${appName} app`}</span>
                 <span className="tracking-normal normal-case">
                   <DifficultyPill d={path.difficulty} />
                 </span>
