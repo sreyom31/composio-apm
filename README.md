@@ -8,13 +8,14 @@ Built for the Composio APM Integrations take-home.
 
 ## 60-second tour
 
-1. Open the home page and pick one of the **example guides**. The ones marked "checked by hand" were verified by a person, including real setup attempts for Google and Slack.
-2. Read **Your route** at the top: the answer in one sentence, your options side by side (Composio's managed app today versus your own app's time and wait), what to do first, and how you'll know it works. "Works" means a second user connects through your Composio auth config and the action succeeds.
-3. The line under it says how much to trust the guide: how many statements come from the provider's docs, what we tested, and how many questions are still open.
-4. Under **Your own app**, answer the guide's questions (for example "Where will people connect?") to switch paths. The table compares every path's time, wait and difficulty.
-5. Follow the **Steps**. Each says whether an agent can do it or you take over, and how long it takes. Click any evidence label (**Tested**, **Documented**, **Community-reported**, **Unverified**) to see the source and the exact quote.
-6. Paste an app that isn't in the library and watch the agent investigate it live in about 4 minutes.
-7. Use **Share** (the link keeps the path you chose) or **Copy as markdown** (for a ticket or a coding agent). Every guide is also available as JSON at `/api/guides/<app>.json`.
+1. Open the home page and pick one of the **example guides**, or type an app. The guides marked "checked by hand" were verified by a person, including real setup attempts for Google and Slack. You can also say what your agent will do in the app: a guide that already exists opens at once on the path that matches.
+2. Read **Your route** at the top: the answer in one sentence, and your options side by side (Composio's managed app today versus your own app's time and wait). **Do this first** is one button, to Composio's auth configs page or the provider's console. The finish line says how you'll know it works: a second user connects through your Composio auth config and the action succeeds.
+3. **Before you promise this to a customer** lists what your own users will run into, with the evidence label on each line. On the Slack guide the first line is something we only learned by doing the setup: the agent posts as the person who connected, not as a bot.
+4. The line under the card says how much to trust the guide: how many statements come from the provider's docs, what we tested, how many questions are still open, and how many statements the fact-check removed.
+5. Under **Your own app**, answer the guide's questions (for example "Who will install your app?") to switch paths. The card and the steps follow the path you pick, and so does the page title when the link is opened. The table compares every path's time, wait and rating. A rating names its cause ("No review", "Some requirements", "Long review", "Fee applies", "Needs provider approval", "Access not confirmed"); hover one to see what it means.
+6. Follow the **Steps**. Each says whether an agent can do it or you take over, and how long it takes. Click any evidence label (**Tested**, **Documented**, **Community-reported**, **Unverified**) to see the source and the exact quote.
+7. Paste an app that isn't in the library and watch the agent investigate it live. The first answer (can you start today, and what to click) shows a few seconds in; the agent's notes follow as it reads, and the written guide replaces them in about two to five minutes.
+8. Use **Share** (the link keeps the path and the goal) or **Copy as markdown** (for a ticket or a coding agent). Every guide is also available as JSON at `/api/guides/<app>.json`.
 
 ## How it works
 
@@ -35,10 +36,18 @@ A run has six stages. Each one saves its output and progress events to Redis, so
    - Every cited link is requested once to confirm it still works.
 6. **Compose.** Code computes the paths (at most 6), Your route and the exports, then saves an immutable, dated version.
 
+Two things happen outside a run:
+
+- **A goal on an app that already has a guide starts no run.** The guide opens, and one small model call maps the goal onto its options. If that exact combination isn't one of the guide's paths, the page lands on the nearest one and says so; if the research doesn't cover the goal at all, it offers a new investigation as a choice.
+- **The live page answers before the research does.** As soon as the Composio check returns, the investigation page shows whether you can start today and a button to do it. The agent's notes appear under it as they arrive, marked as not fact-checked.
+
 ## Key decisions
 
 - **An answer, not a guide.** Developers really want to know "what am I signing up for, and what do I do first?", so every report leads with a recommendation and a finish line.
 - **The difficulty depends on the path.** The same provider can take 20 minutes or two months. The agent works out which options matter for each provider, and the page compares the paths.
+- **Rated on what is known.** A path is rated by its cause: a review of two weeks or more is "Long review", not "Hard". A step that waits on someone who gives no timeline doesn't blank the estimate: the published waits are stated ("up to 12 weeks waiting for approval + 2 steps with no set timeline") and the guide names those steps.
+- **What your users run into goes on the first screen.** Who the agent acts as, whose name is on the consent screen, customer-side approvals and launch-only requirements decide whether a customer can use the integration, so they sit beside the first action. On hand-checked guides these lines are written by a person; the model can't write them.
+- **A goal never bypasses a checked guide.** Stating a goal picks a path in the existing guide. A guide the agent wrote alone links to the hand-checked guide for the same app.
 - **Composio's managed app can be the whole answer.** For 139 toolkits Composio already runs the OAuth app. We say so first, and still include the full guide for setting up your own app.
 - **Evidence you can check.** Labels follow strict rules, and Tested only means something we did ourselves. Quotes are checked against the source by code. Uncertainty is shown, not hidden: the data model allows "unconfirmed" statuses and "unknown" durations.
 - **Agents where they help.** The agent researches and drafts the registration sheet, config files, justifications and emails. Steps that need a human are marked with the reason. In our own setup attempts, a browser agent did the console clicks after a person signed in.
@@ -111,13 +120,17 @@ Details in [VERIFICATION.md](VERIFICATION.md).
 - **Doing the setup finds what reading can't.** Both real attempts connected and served a real call, and both guides had the right route and realistic times. But Slack's biggest error, that Composio's `slack` toolkit acts as the user rather than a bot, only showed up in the authorize URL. So did the redirect URI Composio really sends to Google, which differs from its docs.
 - **Code should decide what data can decide.** Whether Composio runs a managed app, or accepts an API key, comes from Composio's API, never from the model. Every quote is checked word for word by code.
 - **People are needed at a few predictable points:** sign-ins, accepting terms, approving consent and handling secrets. Everything else in our attempts, including the console clicks, was done by a browser agent.
+- **Using it cold found what building it hid.** An agent given only the site and a developer's goal could not find the guide's most useful fact (Slack posts as the connecting user) without scrolling eight screens, had nothing to click for "Do this first", and got a slower, unchecked guide by stating its goal. Section 4 of VERIFICATION.md lists what it found and what changed.
 
 ## Limitations
 
 - The live agent can't sign up for or log in to provider consoles, so live guides normally have no Tested claims. Only the verified guides do.
 - Pages that only render with JavaScript give our fetcher too little text. They're flagged and never cited, so evidence for those providers is thinner.
-- Hands-on minutes are our estimate of the console work for each step; providers don't publish them. Waiting times come from documentation and dated developer posts, never from guesses: a review with no sourced duration shows as "unknown".
+- Hands-on minutes are our estimate of the console work for each step; providers don't publish them. Waiting times come from documentation and dated developer posts, never from guesses: a step that waits on someone with no sourced duration is counted and named as having "no set timeline", and left out of the total.
+- A goal is matched to a guide's existing paths, not researched afresh, and the matcher assumes a public launch. "Pilot with two customers" still lands on the public path unless you pick the pilot yourself.
+- Only the Slack guide has hand-written customer notes. Every other guide shows the lines code can derive: the consent-screen name when Composio's app is the start, and what a full public launch adds.
 - The Composio check depends on the toolkit slug matching. When it doesn't, the status shows as unknown, with a link to the directory.
 - There are no accounts: progress checkboxes are saved in your browser only.
 - The API-key note comes from Composio's toolkit data, so it only appears for apps Composio has a toolkit for. Guides generated before 6 Dec 2026 don't have the data and show it only after they're re-investigated.
-- Only Gmail and Slack are checked by hand. For Slack we tested Composio's `slack` toolkit (acts as the user), not its Slackbot toolkit (posts as a bot).
+- Only Gmail and Slack are checked by hand. For Slack we tested Composio's `slack` toolkit (acts as the user), not its Slackbot toolkit (posts as a bot). The test read a channel; it did not post.
+- Guides store the text of the pages they cite, so the repository contains example tokens from provider documentation. GitHub's secret scanner flags one in `data/seeded/gmail.json`: it is the sample key printed on Google's "Create access credentials" page, not a key of ours.

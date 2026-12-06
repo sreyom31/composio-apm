@@ -1,8 +1,8 @@
 # Verification
 
-How we checked that the guides are right: two real setup attempts, a stress test on apps the agent was never tuned on, and a log of what the agent got wrong and what we changed. Everything here is dated 6 Dec 2026.
+How we checked that the guides are right: two real setup attempts, a stress test on apps the agent was never tuned on, a log of what the agent got wrong and what we changed, and a cold use test of the deployed site. Sections 1 to 3 are dated 6 Dec 2026; section 4 is dated 6 to 7 Dec 2026.
 
-**In one paragraph:** following the guides, a developer's own Google and Slack apps both connected through Composio and served a real read call. Both guides had the right overall route and good time estimates. Both also had errors that only doing the setup revealed. Google's were small. Slack's was large: Composio's `slack` toolkit uses a *user* token, so the guide's bot-only manifest doesn't match it. On 10 apps the agent had never been tuned on, 31 launch-critical claims checked against the providers' own pages came out 28 supported, 2 partly right, 1 uncheckable and 0 wrong. The weak spots were judgement, not facts: the agent never offered an API key when that's the simpler route, and two pipeline bugs made official docs look like community posts. All three are fixed, and the Gmail and Slack guides on the site carry the corrections from the setup attempts.
+**In one paragraph:** following the guides, a developer's own Google and Slack apps both connected through Composio and served a real read call. Both guides had the right overall route and good time estimates. Both also had errors that only doing the setup revealed. Google's were small. Slack's was large: Composio's `slack` toolkit uses a *user* token, so the guide's bot-only manifest doesn't match it. On 10 apps the agent had never been tuned on, 31 launch-critical claims checked against the providers' own pages came out 28 supported, 2 partly right, 1 uncheckable and 0 wrong. The weak spots were judgement, not facts: the agent never offered an API key when that's the simpler route, and two pipeline bugs made official docs look like community posts. All three are fixed, and the Gmail and Slack guides on the site carry the corrections from the setup attempts. A cold use test then showed that the facts were right but hard to reach: the first screen didn't carry the tested Slack finding, the first action had nothing to click, and stating a goal bypassed the hand-checked guide. Those are fixed too (section 4).
 
 ## 1. Manual setup attempts
 
@@ -101,10 +101,58 @@ From the stress test: guides now say when Composio connects an app with an API k
 
 **Fixed since:** the API-key route (see section 2). Guides generated before the fix don't record Composio's auth methods, so they don't show the line until they're re-investigated. **Not fixed:** the Outlook timeout, which came from load: the same app completed alone in 4:26, so batch runs should use a concurrency of 2, which is `pnpm generate`'s default.
 
-## 4. What we could not verify, and why
+## 4. Cold use test of the deployed site
+
+**Setup.** An AI agent (Claude) used the deployed site in a browser as a developer would, without reading the README, the source or the spec. It wrote its goal down first: "Customers in Slack workspaces other than mine connect Slack so my agent can post a message in one of their channels. Can a pilot customer use it this week?" It followed the Slack guide to the first step that needs an account and stopped there. It did not create a Composio auth config or a Slack app, so it confirmed nothing the guides label Tested. A second agent with no context was then given only a shared link and three questions. This is a stand-in for the cold-reader test in the spec (10.4), which asks for a human developer; that test is still not done (section 5).
+
+**What the first minute answered, before the changes.**
+
+| Question | Result |
+|---|---|
+| Managed OAuth or my own app? | Half. "You can start today" was immediate. That the agent posts as the connecting user, and that customers see Composio's app on the consent screen, were in step 1 of the own-app path and a collapsed panel. |
+| What could stop a customer? | Not on the first screen. Customer admin approval appeared only in step 7 of the own-app path. |
+| My work versus waiting? | No. The card said "Unclear · 5–18 hours · approval wait not established" while the same page showed reviews of 1–2 and 1–10 weeks. |
+| What do I click first? | Nothing. "Do this first" was plain text, and none of the page's 25 outbound links went to Composio. |
+
+**The reader with only a link.** Asked what we are building, what to do first and what could block launch, it answered the first two from the top of the page (the assumption line, then "Do this first") and found the third two-thirds of the way down ("An unlisted pilot is not itself a commercial license"). Unprompted, it listed five contradictions: two different time estimates on one page, "Matches your goal" on a path other than the one shown, two competing first steps, "8 open questions" with six listed, and "Confidence: medium" beside "Unclear". It read the page as text and did not open collapsed sections.
+
+**What it found, and what we changed.**
+
+| Found | Change | Checked by |
+|---|---|---|
+| Typing "Slack" with a goal started a 4.5-minute investigation and returned an unchecked guide that told the reader to use a bot scope, the mistake the hand check had corrected. "Slack" alone opened the hand-checked guide within 3 seconds. | An app with a guide opens at once; the goal is mapped onto its paths with one small model call. A guide the agent wrote alone links to the hand-checked guide for the same app. | Tests; on the local server with the real model, the same goal opened the hand-checked guide, started no run and selected "Post to a channel". |
+| "Change" on the assumption line showed "Updating…" and then nothing: the mapper returned a combination the guide had no path for. | The page lands on the nearest path and says "Closest path in this guide". A goal the research doesn't cover says so and offers a new investigation. | Tests, using the exact combination the mapper returned. |
+| The tested Slack finding and the customer-side blockers were eight screens down. | "Before you promise this to a customer" on the route card. On Slack, two lines are written by hand from claims already in the guide, with their evidence labels; every guide also gets the consent-screen line and what a public launch adds. | Tests; seen on the live Slack guide. |
+| "Do this first" had nothing to click, and "Next" and "Start first" in the steps competed with it. | One button, to Composio's auth configs page. The own-app steps name no first step until the reader ticks one. | Tests; seen on the live Slack guide. |
+| One wait nobody times turned an estimate into "unknown" and the rating into "Unclear". Five of six example guides read "Unclear", two of them beside "Checked by hand". | The published waits are stated and the untimed steps are counted and named. Ratings name their cause ("Long review", "Some requirements", …). The old label survives only as "Access not confirmed", where we couldn't confirm outside developers can launch (Affinity, Freshsales). The order of paths is unchanged. | Tests; seen on the live home page and Slack guide. |
+| The route card kept the default path's estimate after the reader picked another path. | Card and steps show the chosen path, as the page title does when the link is opened. | Tests; seen locally. |
+| "8 open questions" counted two statements the fact-check had removed. On a generated guide (Miro), the headline "no wait for approval" rested on a statement listed further down as not backed by its source. | The two are counted apart, and an estimate says when statements were left out of it. | Tests; seen on the live Slack and Figma guides. |
+| During a live run the main pane stayed empty until the first draft, though the log had the decisive fact within seconds. | The first answer and a first action show as soon as the Composio check returns; the agent's notes follow, marked as not fact-checked. Unreadable pages fold into one log line, the log follows its newest line, and the clock survives a reload. | Three live runs (below). |
+| The goal field asked "What should your agent do for your users?" with an invoicing example. | "What will your agent do in this app?", three short examples, and a line saying what the answer changes. | Seen on the live home page. |
+| Opening "Registration sheet" made the Slack guide 2,601 px wide in a 1,024 px window. Opening "Sources" on the live site then showed a second case: an untitled source's URL. | Long lines wrap and collapsible sections can shrink. | With every section open: live Slack and Gmail guides at desktop width; Slack, Gmail, Miro and Figma locally, Slack also at phone width. |
+| "Save the Slack credentials in Composio" linked to api.slack.com; the same step on Gmail had no link. | Both link to Composio's auth configs page. | Test; seen on the live guides. |
+
+**Three live runs after the changes** (Figma, Typeform, Webflow; none had a guide). Times are seconds after submitting the form.
+
+| Moment | Time |
+|---|---|
+| The form's request returns and the run starts | 2.4 s |
+| "Composio already runs an OAuth app" reaches the client | 4.9 s |
+| First research note reaches the client | 19.5 s |
+| First draft replaces the early answer | 136 s (Typeform), 186 s (Figma), 215 s (Webflow) |
+| Guide finished | 143 s (Typeform), 201 s (Figma), 226 s (Webflow) |
+
+The first three rows come from the Webflow run, timed on the event stream itself over HTTP/2. The in-page timer on the Figma run was armed late and the browser pane was running in the background, so the only in-page reading of the early answer (somewhere between 16 and 25 s) is not reliable; we report the stream timing. Figma's draft and finish times were read on the page; Typeform's and Webflow's come from the runs' own event timestamps plus the 2.4 s the form took. Only the Figma run was watched in the browser: the early answer, four notes, the folded log line and the finished guide all appeared as intended.
+
+## 5. What we could not verify, and why
 
 - **Provider review times** (Google verification and security assessment, Slack Marketplace): they take weeks and need a public product, domain and privacy policy. The guides show sourced ranges or "unknown".
 - **A second distinct user** on either attempt: we had one test account per provider.
 - **Composio's Slackbot toolkit**: we read its documented behaviour but didn't connect it.
 - **Apps behind partner programmes** (for example LinkedIn's Marketing Developer Platform): we can't apply for access, so those guides rest on documentation only.
-- **A reader from outside the project**: no developer who hadn't seen the project has followed a guide yet, so clarity rests on our own setup attempts.
+- **A human reader from outside the project**: no developer who hadn't seen the project has followed a guide yet. The cold use test in section 4 was done by AI agents, which read every word and don't tire; a person skimming on a phone may still miss things they caught.
+- **Posting to Slack**: the first-screen line "posts under their name, not as a bot" rests on the user token, the consent screen ("Send messages on your behalf") and a successful read through our own app. We did not post a message, and we did not test Composio's managed Slack app.
+- **Goal matching on the live site**: tried once, on the local server against the real model, with one goal on the Slack guide. Not repeated after deployment or on other guides.
+- **The Composio link**: the first-action button goes to `dashboard.composio.dev/~/project/auth-configs`, the address Composio's own Slack toolkit page links to. We did not open it while signed in.
+- **"Fee applies"**: the rating for a fee without a long review is covered by a test. We have not seen it on a real guide.
+- **The early answer on a visible screen**: its timing was measured on the network, not with a stopwatch on a page someone was watching.
