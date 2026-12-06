@@ -11,16 +11,38 @@ const events: RunEvent[] = [
 ];
 
 describe("Feed", () => {
-  test("renders every event with source chips", () => {
+  test("one line per thing that happened: stages are left to the progress bar, a page read is one link", () => {
     render(<Feed events={events} />);
-    expect(screen.getAllByRole("listitem")).toHaveLength(3);
-    const link = screen.getByRole("link", { name: /developer\.xero\.com/ });
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText("Identifying the app")).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Read OAuth 2\.0 overview/ });
     expect(link).toHaveAttribute("href", "https://developer.xero.com/documentation/oauth2/overview");
+    // The address is not printed a second time next to the title.
+    expect(screen.queryByText(/developer\.xero\.com/)).not.toBeInTheDocument();
     expect(screen.getByText("Docs and forum disagree on review time")).toBeInTheDocument();
   });
 
+  test("a page read without a title shows its short address once", () => {
+    const run: RunEvent[] = [{ seq: 1, at: "2026-12-06T10:00:00Z", type: "source", message: "Read https://developer.todoist.com/api/v1/webhooks.md", data: { id: "S1", url: "https://developer.todoist.com/api/v1/webhooks.md", kind: "official" } }];
+    render(<Feed events={run} />);
+    expect(screen.getByRole("link")).toHaveTextContent("Read developer.todoist.com/api/v1/webhooks");
+    expect(screen.getAllByText(/todoist\.com/)).toHaveLength(1);
+  });
+
+  test("a research note shows its first sentence, marked unchecked; the rest opens on click", () => {
+    const run: RunEvent[] = [
+      { seq: 1, at: "2026-12-06T10:00:00Z", type: "finding", message: "Todoist explicitly permits sharing an integration with users without certification. Certification is an optional directory listing, with a target of 10 business days.", data: { sourceIds: ["S1"] } },
+    ];
+    const { container } = render(<Feed events={run} />);
+    const note = container.querySelector("details");
+    expect(note?.querySelector("summary")).toHaveTextContent("Todoist explicitly permits sharing an integration with users without certification.");
+    expect(note?.querySelector("summary")).not.toHaveTextContent("Certification is an optional");
+    expect(note).toHaveTextContent("Certification is an optional directory listing");
+    expect(note).toHaveTextContent(/not checked yet/i);
+  });
+
   test("on small screens only the latest three events show until you ask for all", () => {
-    const many: RunEvent[] = Array.from({ length: 6 }, (_, i) => ({ seq: i + 1, at: "2026-12-06T10:00:00Z", type: "finding", message: `Finding ${i + 1}` }));
+    const many: RunEvent[] = Array.from({ length: 6 }, (_, i) => ({ seq: i + 1, at: "2026-12-06T10:00:00Z", type: "warning", message: `Warning ${i + 1}` }));
     render(<Feed events={many} />);
     const hidden = screen.getAllByRole("listitem").filter((li) => li.className.includes("hidden lg:flex"));
     expect(hidden).toHaveLength(3);
@@ -49,8 +71,8 @@ describe("pages the agent couldn't read", () => {
 });
 
 describe("formatElapsed", () => {
-  test("minutes and seconds against the usual run time", () => {
-    expect(formatElapsed(187)).toBe("3:07 of about 4 min");
-    expect(formatElapsed(5)).toBe("0:05 of about 4 min");
+  test("minutes and seconds against the real range of run times", () => {
+    expect(formatElapsed(187)).toBe("3:07 · runs take 2–5 min");
+    expect(formatElapsed(5)).toBe("0:05 · runs take 2–5 min");
   });
 });

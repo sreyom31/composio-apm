@@ -2,7 +2,11 @@ import { describe, expect, test, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import { Room } from "@/components/room/Room";
 import { COMPOSIO_AUTH_CONFIGS_URL } from "@/lib/report/route";
+import { ReportVersionSchema } from "@/lib/report/schema";
 import type { RunEvent } from "@/lib/store/types";
+import googleJson from "../../fixtures/google.json";
+
+const google = ReportVersionSchema.parse(googleJson);
 
 class FakeEventSource {
   static last: FakeEventSource;
@@ -44,43 +48,62 @@ describe("Room", () => {
     { seq: 3, type: "finding", message: "Composio check", data: { composio: { managed, authSchemes: managed === "yes" ? ["OAUTH2"] : [] } } },
   ];
 
-  test("the first answer and a first action appear as soon as the Composio check returns, before any draft", async () => {
+  test("the first answer appears as soon as the Composio check returns, in the guide's own answer card and road", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     render(<Room runId="run_live" />);
     expect(screen.queryByTestId("early-answer")).not.toBeInTheDocument();
     await emit(found("yes"));
-    const card = screen.getByTestId("early-answer");
-    expect(card).toHaveTextContent("You can probably start today with no OAuth setup: Composio already runs an OAuth app for Miro.");
+    const card = within(screen.getByTestId("early-answer")).getByTestId("route-card");
+    expect(card).toHaveTextContent("Your users can likely connect today");
     expect(within(card).getByTestId("first-action")).toHaveAttribute("href", COMPOSIO_AUTH_CONFIGS_URL);
-    expect(card).toHaveTextContent("Still to come: whether Composio's app covers what your agent needs");
+    // The road shows what's known (today, on Composio's app) and leaves gaps for what the research will fill in.
+    const road = screen.getByTestId("road");
+    expect(road).toHaveTextContent("Today");
+    expect(road).toHaveTextContent("10 min");
+    expect(within(road).getAllByTestId("pending-stop")).toHaveLength(3);
+    expect(road).toHaveTextContent("Waiting on Miro");
     vi.unstubAllGlobals();
   });
 
-  test("without a managed app the first answer says so and offers no shortcut", async () => {
+  test("without a managed app the first answer says so, offers no Composio shortcut, and the whole road is still to come", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     render(<Room runId="run_live" />);
     await emit(found("no"));
-    const card = screen.getByTestId("early-answer");
-    expect(card).toHaveTextContent("You'll need your own Miro OAuth app.");
-    // When Composio has no managed app, the answer is about the developer's own app and says nothing of Composio's.
+    const card = within(screen.getByTestId("early-answer")).getByTestId("route-card");
+    expect(card).toHaveTextContent("You'll need your own Miro OAuth app");
     expect(card).not.toHaveTextContent(/managed/i);
     expect(within(card).queryByTestId("first-action")).not.toBeInTheDocument();
+    expect(screen.getByTestId("road")).not.toHaveTextContent("Today");
+    expect(within(screen.getByTestId("road")).getAllByTestId("pending-stop")).toHaveLength(3);
     vi.unstubAllGlobals();
   });
 
-  test("the agent's notes show in the main pane as they arrive, marked as unchecked; page reads stay in the log", async () => {
+  test("nothing on screen is said twice: stages show once, a note shows once (in the log), the app name once as a heading", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     render(<Room runId="run_live" />);
     await emit([
       ...found("yes"),
-      { seq: 4, type: "source", message: "Read Miro Marketplace", data: { id: "S1", url: "https://developers.miro.com/docs/miro-marketplace", kind: "official" } },
-      { seq: 5, type: "finding", message: "External OAuth onboarding can launch via an installation link without Marketplace approval.", data: { sourceIds: ["S1"] } },
+      { seq: 4, type: "stage", message: "Identifying the app: done", data: { stage: "resolve", status: "end" } },
+      { seq: 5, type: "source", message: "Read Miro Marketplace", data: { id: "S1", url: "https://developers.miro.com/docs/miro-marketplace", kind: "official" } },
+      { seq: 6, type: "finding", message: "External OAuth onboarding can launch via an installation link without Marketplace approval. Listing is optional.", data: { sourceIds: ["S1"] } },
     ]);
-    const notes = screen.getByTestId("early-notes");
-    expect(notes).toHaveTextContent("not fact-checked yet");
-    expect(within(notes).getAllByRole("listitem")).toHaveLength(1);
-    expect(notes).toHaveTextContent("External OAuth onboarding can launch via an installation link");
-    expect(notes).not.toHaveTextContent("Read Miro Marketplace");
+    expect(screen.queryByText(/Identifying the app/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/External OAuth onboarding can launch/)).toHaveLength(1);
+    expect(screen.queryByTestId("early-notes")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "Miro" })).toHaveLength(1);
+    expect(screen.getAllByText(/miro\.com\/docs\/miro-marketplace|Read Miro Marketplace/)).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
+  test("when the first draft arrives, it fills in the same answer card and road rather than replacing the page", async () => {
+    vi.stubGlobal("EventSource", FakeEventSource);
+    render(<Room runId="run_live" />);
+    await emit(found("yes"));
+    expect(screen.getByTestId("route-card")).toBeInTheDocument();
+    await emit([{ seq: 4, type: "draft", message: "First draft", data: { ...google, app: { ...google.app, name: "Miro" } } }]);
+    expect(screen.getAllByTestId("route-card")).toHaveLength(1);
+    expect(screen.getAllByTestId("road")).toHaveLength(1);
+    expect(screen.queryAllByTestId("pending-stop")).toHaveLength(0);
     vi.unstubAllGlobals();
   });
 });

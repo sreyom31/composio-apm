@@ -134,6 +134,7 @@ From the stress test: guides now say when Composio connects an app with an API k
 
 **After that, a layout for skimmers.** The Slack guide went from 9.6 screens and about 2,700 words to 3.4 screens with about 690 words in view (measured in a 1,024 × 768 window on a local production build). Nothing was removed: the answer, the road to launch, the watch-outs and the steps show as headlines and one-line rows, and the sentences, evidence and sources open on click. Checked in the browser at desktop and phone width on the Slack guide and on an own-app guide (Affinity); not yet read by a person from outside the project.
 
+
 **Three live runs after the changes** (Figma, Typeform, Webflow; none had a guide). Times are seconds after submitting the form.
 
 | Moment | Time |
@@ -145,6 +146,20 @@ From the stress test: guides now say when Composio connects an app with an API k
 | Guide finished | 143 s (Typeform), 201 s (Figma), 226 s (Webflow) |
 
 The first three rows come from the Webflow run, timed on the event stream itself over HTTP/2. The in-page timer on the Figma run was armed late and the browser pane was running in the background, so the only in-page reading of the early answer (somewhere between 16 and 25 s) is not reliable; we report the stream timing. Figma's draft and finish times were read on the page; Typeform's and Webflow's come from the runs' own event timestamps plus the 2.4 s the form took. Only the Figma run was watched in the browser: the early answer, four notes, the folded log line and the finished guide all appeared as intended.
+
+**Then the home page and the live page, to the same standard.** Measured the same way (1,024 × 768, local production build; screens are page height over window height, words are the visible text, so folded text doesn't count). The method reproduces the Slack guide's figures (3.4 screens, 683 words).
+
+| Page | Before | After |
+|---|---|---|
+| Home, 1,024 × 768 | 1.8 screens, 458 words (6 guides as cards) | 1.7 screens, 368 words (21 guides as one-line rows, plus the Slack answer and road) |
+| Home, 375 × 812 | 3.0 screens; the app input collapsed to about 22 px | 2.8 screens; the input is 48 px; the whole Slack road ends at 795 px, inside the first screen |
+| Live page before the draft (Todoist replay), 1,024 × 768 | 1.4 screens, 404 words; 31 log lines | 1.0 screen, 252 words; 19 log lines |
+| Live page after the first draft, 1,024 × 768 | 2.4 screens, 706 words | 2.2 screens, 574 words |
+| Live page after the first draft, 375 × 812 | 3.3 screens, 434 words | 3.3 screens, 462 words (the log gained a heading and "not checked yet" tags) |
+
+What we checked: both pages at 375 and 1,024 px wide, with no sideways scrolling; one primary button on each (the home page's "Get the guide"; on the live page, the answer card's own button when there is something to do); the home page's road above the fold at both widths; on the live page, no stage, page address or note shown twice, and the answer card staying at the same height when the draft arrives (the road below it still moves 40 px on Todoist, because the path choices the draft adds vary in height). The live page was tested by replaying the saved events of an earlier Todoist run in the browser and in tests, not by starting new investigations, which cost money and publish a guide.
+
+What we did not check: a new live investigation end to end on the new page; a reader from outside the project; screen readers (the progress bar has text for them, but no one has listened to it); and how the guide list reads once the library holds many more than 22 guides.
 
 ## 5. What we could not verify, and why
 

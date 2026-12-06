@@ -211,41 +211,41 @@ export function customerNotes(r: ReportVersion, route: Route): CustomerNote[] {
   return notes;
 }
 
-export type EarlyVerdict = { headline: string; nextAction?: Route["nextAction"]; pending: string };
-
 /**
- * What can honestly be said the moment the Composio check returns, before any research: shown in the
- * investigation room so the first decision doesn't wait four minutes for the guide.
+ * What can honestly be said the moment the Composio check returns, before any research, as a route the
+ * guide's own answer card can show. The live investigation shows it in the card the finished guide uses,
+ * so the guide fills it in rather than replacing it.
  */
-export function earlyVerdict(app: string, composio: { managed: "yes" | "no" | "unknown"; authSchemes?: string[] }): EarlyVerdict {
+export function earlyRoute(app: { name: string; devSite?: string }, composio: { managed: "yes" | "no" | "unknown"; authSchemes?: string[] }): Route {
+  const name = app.name;
   const auth = composioAuth({ composio });
+  const base = { pathId: "", finishLine: FINISH_LINE };
+  const docs: Route["nextAction"] = app.devSite
+    ? { title: `Sign in to ${name}'s developer site. The steps appear here once the agent has read the docs.`, url: app.devSite }
+    : { title: "The first step appears here once the agent has read the docs." };
   if (auth?.key && !auth.oauth) {
+    const verdict: Verdict = { tone: "go", title: "Your users can likely connect today", detail: `Composio connects ${name} with an API key each user pastes. No OAuth app, no review.` };
     return {
-      headline: `Composio connects ${app} with an API key, not OAuth, so there's no OAuth app to register and no review.`,
-      nextAction: {
-        title: `Create ${aOrAn(app)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.`,
-        url: COMPOSIO_AUTH_CONFIGS_URL,
-        cta: COMPOSIO_CTA,
-      },
-      pending: `Still to come: what ${app}'s own rules say about keys and API access.`,
+      ...base,
+      case: "key",
+      verdict,
+      recommendation: `${verdict.title}. ${verdict.detail}`,
+      nextAction: { title: `Create ${aOrAn(name)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.`, url: COMPOSIO_AUTH_CONFIGS_URL, cta: COMPOSIO_CTA },
     };
   }
   if (composio.managed === "yes") {
+    const verdict: Verdict = { tone: "go", title: "Your users can likely connect today", detail: `Composio runs an OAuth app for ${name}. Nothing to register.` };
     return {
-      headline: `You can probably start today with no OAuth setup: Composio already runs an OAuth app for ${app}.`,
-      nextAction: {
-        title: `Create ${aOrAn(app)} auth config in Composio using managed auth, connect a test user, and run one action.`,
-        url: COMPOSIO_AUTH_CONFIGS_URL,
-        cta: COMPOSIO_CTA,
-      },
-      pending: `Still to come: whether Composio's app covers what your agent needs, and what your own ${app} app would take.`,
+      ...base,
+      case: "A",
+      verdict,
+      recommendation: `${verdict.title}. ${verdict.detail}`,
+      nextAction: { title: `Create ${aOrAn(name)} auth config in Composio using managed auth, connect a test user, and run one action.`, url: COMPOSIO_AUTH_CONFIGS_URL, cta: COMPOSIO_CTA },
     };
   }
-  return {
-    headline:
-      composio.managed === "no"
-        ? `You'll need your own ${app} OAuth app.`
-        : `We couldn't confirm whether Composio runs a managed OAuth app for ${app}. If it doesn't, you'll need your own.`,
-    pending: `Still to come: the steps, how long they take, and whether ${app} reviews apps before launch.`,
-  };
+  const verdict: Verdict =
+    composio.managed === "no"
+      ? { tone: "own", title: `You'll need your own ${name} OAuth app`, detail: "Composio has no app for it. The steps and the wait come from the docs." }
+      : { tone: "ask", title: `Not confirmed: does Composio run an app for ${name}?`, detail: "If it doesn't, you'll need your own OAuth app." };
+  return { ...base, case: composio.managed === "no" ? "B" : "unconfirmed", verdict, recommendation: `${verdict.title}. ${verdict.detail}`, nextAction: docs };
 }

@@ -17,28 +17,67 @@ const DOT: Record<RunEvent["type"], string> = {
 
 const LATEST = 3;
 
-function host(url: string): string {
+/** "developer.todoist.com/api/v1/webhooks": the address without its scheme or file extension. */
+function shortUrl(url: string): string {
   try {
-    return new URL(url).hostname + new URL(url).pathname.replace(/\/$/, "");
+    const u = new URL(url);
+    return (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\.(md|html?|txt)$/, "").replace(/\/$/, "");
   } catch {
     return url;
   }
 }
 
+/** First sentence and the rest, so a research note reads in one line and opens for the detail. */
+function splitNote(text: string): [string, string] {
+  const m = text.match(/^(.+?[.!?])\s+(\S[\s\S]*)$/);
+  return m ? [m[1], m[2]] : [text, ""];
+}
+
+const isNote = (e: RunEvent) => e.type === "finding" && Array.isArray((e.data as { sourceIds?: unknown } | undefined)?.sourceIds);
+
 export function FeedItem({ e, hiddenOnSmall }: { e: RunEvent; hiddenOnSmall?: boolean }) {
-  const data = (e.data ?? {}) as { url?: string; status?: string };
-  const isStageEnd = e.type === "stage" && data.status === "end";
-  return (
-    <li className={cn("gap-2.5 text-sm", hiddenOnSmall ? "hidden lg:flex" : "flex", isStageEnd && "text-zinc-400")}>
-      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT[e.type])} aria-hidden />
-      <div className="min-w-0">
-        <p className={cn("break-words", e.type === "warning" && "text-amber-900", e.type === "finding" && "font-medium text-zinc-900")}>{e.message}</p>
-        {e.type === "source" && data.url && (
-          <a href={data.url} target="_blank" rel="noreferrer" className="mt-0.5 inline-block max-w-full truncate rounded bg-sky-50 px-1.5 py-px text-xs text-sky-900 ring-1 ring-sky-200">
-            {host(data.url)}
-          </a>
+  const data = (e.data ?? {}) as { url?: string };
+  const li = cn("gap-2.5 text-sm", hiddenOnSmall ? "hidden lg:flex" : "flex");
+  const dot = <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT[e.type])} aria-hidden />;
+  if (e.type === "source" && data.url) {
+    // A page read is one link: its title, or its short address when the page had none.
+    const label = /https?:\/\//.test(e.message) ? `Read ${shortUrl(data.url)}` : e.message;
+    return (
+      <li className={cn(li, "text-zinc-600")}>
+        {dot}
+        <a href={data.url} target="_blank" rel="noreferrer" className="block min-w-0 truncate hover:text-zinc-900 hover:underline">
+          {label}
+        </a>
+      </li>
+    );
+  }
+  if (isNote(e)) {
+    const [first, rest] = splitNote(e.message);
+    const tag = <span className="text-xs font-normal text-zinc-400"> · not checked yet</span>;
+    return (
+      <li className={li}>
+        {dot}
+        {rest ? (
+          <details className="min-w-0">
+            <summary className="cursor-pointer break-words font-medium text-zinc-900">
+              {first}
+              {tag}
+            </summary>
+            <p className="mt-0.5 break-words text-zinc-600">{rest}</p>
+          </details>
+        ) : (
+          <p className="min-w-0 break-words font-medium text-zinc-900">
+            {first}
+            {tag}
+          </p>
         )}
-      </div>
+      </li>
+    );
+  }
+  return (
+    <li className={li}>
+      {dot}
+      <p className={cn("min-w-0 break-words", e.type === "warning" && "text-amber-900", e.type === "finding" && "font-medium text-zinc-900")}>{e.message}</p>
     </li>
   );
 }
@@ -74,7 +113,8 @@ export function Feed({ events }: { events: RunEvent[] }) {
   const rows: Row[] = [];
   let unread: { key: number; unread: string[] } | null = null;
   for (const e of events) {
-    if (e.type === "draft") continue;
+    // Stages show in the progress bar, and drafts in the guide itself: the log keeps what happened in between.
+    if (e.type === "draft" || e.type === "stage") continue;
     if (e.type === "warning" && e.message.startsWith(UNREAD)) {
       if (!unread) rows.push((unread = { key: e.seq, unread: [] }));
       unread.unread.push(e.message.slice(UNREAD.length));
