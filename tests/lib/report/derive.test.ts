@@ -131,6 +131,10 @@ describe("computePaths", () => {
     expect(paths.some((p) => p.id === "public.read-inbox")).toBe(true);
   });
 
+  test("joins the parts of a path label with a middle dot, keeping each choice's own capitals", () => {
+    expect(computePaths(google).map((p) => p.label)).toContain("Public · Read the inbox");
+  });
+
   test("merges identical combos", () => {
     const testing = computePaths(google).filter((p) => p.choices.audience === "testing");
     expect(testing).toHaveLength(1);

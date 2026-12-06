@@ -160,7 +160,7 @@ export function computePaths(r: ReportVersion): Path[] {
     const label = r.options
       .filter((o) => o.choices.length > 1 && new Set(combos.map((c) => c[o.id])).size === 1)
       .map((o) => o.choices.find((ch) => ch.id === choices[o.id])?.label ?? choices[o.id])
-      .join(", ");
+      .join(" · ");
     return {
       id: pathIdOf(r, choices),
       choices,
