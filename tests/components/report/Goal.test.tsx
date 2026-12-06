@@ -71,7 +71,9 @@ describe("the first screen of a guide that starts on Composio's app", () => {
     expect(action).toHaveTextContent("Open Composio auth configs");
     expect(screen.queryByText("Next")).not.toBeInTheDocument();
     expect(screen.queryByText(/^Start first:/)).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /^Steps for your own Slack app/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Steps for your own Slack app" })).toBeInTheDocument();
+    // One dark button on the whole page: the first action.
+    expect(document.querySelectorAll("a.bg-zinc-900").length).toBe(1);
   });
 
   test("'Next' appears once the reader starts on their own app", () => {
@@ -80,15 +82,38 @@ describe("the first screen of a guide that starts on Composio's app", () => {
     expect(screen.getByText("Next").closest("li")).toHaveTextContent("Create the app in your development workspace");
   });
 
-  test("says what the developer's customers will run into, with the tested fact first", () => {
+  test("watch-outs are one line each, the tested fact first, with the full statement and its evidence behind a click", () => {
     render(<ReportClient report={slack} />);
-    const notes = within(screen.getByTestId("route-card")).getByTestId("customer-notes");
-    expect(notes).toHaveTextContent("Before you promise this to a customer");
-    const items = within(notes).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("posts under their name, not as a bot");
-    expect(within(items[0]).getByRole("button", { name: "Tested" })).toBeInTheDocument();
-    expect(notes).toHaveTextContent("admin approval");
-    expect(within(notes).getByRole("link", { name: /What we tested, and where the agent was wrong \(3\)/ })).toHaveAttribute("href", "#corrections");
+    const rows = [...screen.getByTestId("watch-outs").querySelectorAll(":scope > li")];
+    const first = rows[0].querySelector("details")!;
+    expect(first.querySelector("summary")).toHaveTextContent("TestedPosts as the person who connected, not as a bot");
+    expect(first).not.toHaveAttribute("open");
+    expect(first).toHaveTextContent("posts under their name, not as a bot");
+    expect(within(first).getByRole("button", { name: "Tested" })).toBeInTheDocument();
+    expect(rows[1].querySelector("summary")).toHaveTextContent("DocumentedYour customer's Slack admin may have to approve the app");
+    expect(rows[2].querySelector("summary")).toHaveTextContent("ComposioThe consent screen shows Composio's app, not yours");
+    expect(screen.getByRole("link", { name: /What we tested, and where the agent was wrong \(3\)/ })).toHaveAttribute("href", "#corrections");
+  });
+
+  test("the road puts the whole journey on one line", () => {
+    render(<ReportClient report={slack} />);
+    const road = screen.getByTestId("road");
+    for (const t of ["Today", "10 min", "Your work", "5–18 hours", "15 steps · agent can do 4", "Waiting on Slack", "Up to 12 weeks", "Arrival", "Approved and live"]) expect(road).toHaveTextContent(t);
+  });
+
+  test("steps are grouped into phases and count who does what", () => {
+    render(<ReportClient report={slack} />);
+    expect(screen.getByTestId("lanes")).toHaveTextContent("0 of 15 done · You 11 · Agent 4");
+    const detail = document.getElementById("detail")!;
+    expect(detail).toHaveTextContent("Build and connect the app");
+    expect(detail).toHaveTextContent("Marketplace submission and review");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Done: Prepare the smallest working manifest" }));
+    expect(screen.getByTestId("lanes")).toHaveTextContent("1 of 15 done");
+  });
+
+  test("the copy button says who it is for", () => {
+    render(<ReportClient report={slack} />);
+    expect(screen.getByRole("button", { name: "Copy for your agent" })).toBeInTheDocument();
   });
 });
 

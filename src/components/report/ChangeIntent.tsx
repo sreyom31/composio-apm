@@ -52,7 +52,7 @@ export function GoalLine({
   );
 
   return (
-    <div className="mt-2 text-sm text-zinc-600" data-testid="goal-line">
+    <div className="mt-2 px-1 text-sm text-zinc-600" data-testid="goal-line">
       <p>
         {statement}{" "}
         {goal?.status === "matching" && <span role="status">Matching it to the paths in this guide…</span>}

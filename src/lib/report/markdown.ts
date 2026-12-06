@@ -27,7 +27,7 @@ export function toMarkdown(r: ReportVersion, pathId: string, reportUrl: string, 
   const notes = customerNotes(r, route);
   if (notes.length) {
     out.push("", "Before you promise this to a customer:");
-    for (const n of notes) out.push(`- ${n.text}${n.claim ? ` (${LABEL[labelOf(n.claim, r.sources)]})` : ""}`);
+    for (const n of notes) out.push(`- ${n.title}${n.detail ? `. ${n.detail}` : ""}${n.claim ? ` (${LABEL[labelOf(n.claim, r.sources)]})` : ""}`);
   }
   out.push("");
   out.push(`## Path: ${path.label}`);

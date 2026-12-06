@@ -132,6 +132,8 @@ From the stress test: guides now say when Composio connects an app with an API k
 | Opening "Registration sheet" made the Slack guide 2,601 px wide in a 1,024 px window. Opening "Sources" on the live site then showed a second case: an untitled source's URL. | Long lines wrap and collapsible sections can shrink. | With every section open: live Slack and Gmail guides at desktop width; Slack, Gmail, Miro and Figma locally, Slack also at phone width. |
 | "Save the Slack credentials in Composio" linked to api.slack.com; the same step on Gmail had no link. | Both link to Composio's auth configs page. | Test; seen on the live guides. |
 
+**After that, a layout for skimmers.** The Slack guide went from 9.6 screens and about 2,700 words to 3.4 screens with about 690 words in view (measured in a 1,024 × 768 window on a local production build). Nothing was removed: the answer, the road to launch, the watch-outs and the steps show as headlines and one-line rows, and the sentences, evidence and sources open on click. Checked in the browser at desktop and phone width on the Slack guide and on an own-app guide (Affinity); not yet read by a person from outside the project.
+
 **Three live runs after the changes** (Figma, Typeform, Webflow; none had a guide). Times are seconds after submitting the form.
 
 | Moment | Time |

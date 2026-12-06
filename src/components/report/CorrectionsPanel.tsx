@@ -1,10 +1,11 @@
 import { formatDate } from "@/lib/report/format";
 import type { Correction } from "@/lib/report/schema";
-import { Section } from "./ui";
+import { Disclosure } from "./ui";
 
+/** Where a person checked the guide by doing the setup, and what that changed. Folded: the watch-outs carry the headline. */
 export function CorrectionsPanel({ corrections }: { corrections: Correction[] }) {
   return (
-    <Section id="corrections" title="What we verified and corrected">
+    <Disclosure id="corrections" title="What we tested, and where the agent was wrong" hint={`${corrections.length} ${corrections.length === 1 ? "correction" : "corrections"}`}>
       <p className="mb-2 text-sm text-zinc-600">We checked this guide by hand. Where the agent was wrong, here is what we found and changed.</p>
       <ul className="grid gap-2">
         {corrections.map((c, i) => (
@@ -18,6 +19,6 @@ export function CorrectionsPanel({ corrections }: { corrections: Correction[] })
           </li>
         ))}
       </ul>
-    </Section>
+    </Disclosure>
   );
 }

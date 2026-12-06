@@ -121,6 +121,7 @@ export function ReportClient({ report, pathId, goal: givenGoal, handChecked }: {
           onReinvestigate={reinvestigate}
         />
       }
+      doneIds={progress.done}
       renderCheckbox={(s) => (
         <input
           type="checkbox"

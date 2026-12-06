@@ -9,13 +9,13 @@ Built for the Composio APM Integrations take-home.
 ## 60-second tour
 
 1. Open the home page and pick one of the **example guides**, or type an app. The guides marked "checked by hand" were verified by a person, including real setup attempts for Google and Slack. You can also say what your agent will do in the app: a guide that already exists opens at once on the path that matches.
-2. Read **Your route** at the top: the answer in one sentence, and your options side by side (Composio's managed app today versus your own app's time and wait). **Do this first** is one button, to Composio's auth configs page or the provider's console. The finish line says how you'll know it works: a second user connects through your Composio auth config and the action succeeds.
-3. **Before you promise this to a customer** lists what your own users will run into, with the evidence label on each line. On the Slack guide the first line is something we only learned by doing the setup: the agent posts as the person who connected, not as a bot.
-4. The line under the card says how much to trust the guide: how many statements come from the provider's docs, what we tested, how many questions are still open, and how many statements the fact-check removed.
-5. Under **Your own app**, answer the guide's questions (for example "Who will install your app?") to switch paths. The card and the steps follow the path you pick, and so does the page title when the link is opened. The table compares every path's time, wait and rating. A rating names its cause ("No review", "Some requirements", "Long review", "Fee applies", "Needs provider approval", "Access not confirmed"); hover one to see what it means.
-6. Follow the **Steps**. Each says whether an agent can do it or you take over, and how long it takes. Click any evidence label (**Tested**, **Documented**, **Community-reported**, **Unverified**) to see the source and the exact quote.
+2. Read the **answer** at the top: a few words ("Your users can connect today"), one supporting line, and one button for the thing to do first. The chips above it say how the guide was checked: what we tested, what comes from the provider's docs, and what is still open.
+3. Look at the **road**: one line with the time you can start in today, your hands-on work, the provider's wait and what arrival means, for the path you picked. Switch the path with the buttons above it; the finer questions and the side-by-side table are behind "compare all paths". The rating beside the title names its cause ("Long review", "Some requirements", "No review", "Fee applies", "Needs provider approval", "Access not confirmed").
+4. Read **Watch out**: one line per thing that can bite, each with its evidence label. On the Slack guide the first line is something we only learned by doing the setup: the agent posts as the person who connected, not as a bot. Click a line for the full statement and its source.
+5. Follow the **Steps**: a checklist in phases, one line per step, with who does it (you or an agent) and how long it takes. Click a step for the reason, the link and what you'll see. Tick steps as you go; progress stays in your browser.
+6. **Behind this guide** holds the rest, folded: what we tested and where the agent was wrong, open questions, the registration sheet and the sources.
 7. Paste an app that isn't in the library and watch the agent investigate it live. The first answer (can you start today, and what to click) shows a few seconds in; the agent's notes follow as it reads, and the written guide replaces them in about two to five minutes.
-8. Use **Share** (the link keeps the path and the goal) or **Copy as markdown** (for a ticket or a coding agent). Every guide is also available as JSON at `/api/guides/<app>.json`.
+8. Use **Share** (the link keeps the path and the goal) or **Copy for your agent** (markdown for a coding agent or a ticket). Every guide is also available as JSON at `/api/guides/<app>.json`.
 
 ## How it works
 
@@ -44,9 +44,10 @@ Two things happen outside a run:
 ## Key decisions
 
 - **An answer, not a guide.** Developers really want to know "what am I signing up for, and what do I do first?", so every report leads with a recommendation and a finish line.
+- **Built for a skimmer.** The Slack guide was 9.6 screens and about 2,700 words; it is now 3.4 screens with about 690 words in view. Nothing was deleted: sentences, evidence and sources open on click, and the first screen carries the answer, the action and the road to launch.
 - **The difficulty depends on the path.** The same provider can take 20 minutes or two months. The agent works out which options matter for each provider, and the page compares the paths.
 - **Rated on what is known.** A path is rated by its cause: a review of two weeks or more is "Long review", not "Hard". A step that waits on someone who gives no timeline doesn't blank the estimate: the published waits are stated ("up to 12 weeks waiting for approval + 2 steps with no set timeline") and the guide names those steps.
-- **What your users run into goes on the first screen.** Who the agent acts as, whose name is on the consent screen, customer-side approvals and launch-only requirements decide whether a customer can use the integration, so they sit beside the first action. On hand-checked guides these lines are written by a person; the model can't write them.
+- **What your users run into sits right under the road.** Who the agent acts as, whose name is on the consent screen, customer-side approvals and launch-only requirements decide whether a customer can use the integration, so they sit beside the first action. On hand-checked guides these lines are written by a person; the model can't write them.
 - **A goal never bypasses a checked guide.** Stating a goal picks a path in the existing guide. A guide the agent wrote alone links to the hand-checked guide for the same app.
 - **Composio's managed app can be the whole answer.** For 139 toolkits Composio already runs the OAuth app. We say so first, and still include the full guide for setting up your own app.
 - **Evidence you can check.** Labels follow strict rules, and Tested only means something we did ourselves. Quotes are checked against the source by code. Uncertainty is shown, not hidden: the data model allows "unconfirmed" statuses and "unknown" durations.

@@ -20,8 +20,8 @@ export function ShareBar({ report, pathId, goal }: { report: ReportVersion; path
       <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(shareUrl()); flash("Link copied"); }}>
         Share
       </button>
-      <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(toMarkdown(report, pathId, shareUrl(), goal)); flash("Markdown copied"); }}>
-        Copy as markdown
+      <button type="button" className={btn} onClick={async () => { await navigator.clipboard?.writeText(toMarkdown(report, pathId, shareUrl(), goal)); flash("Copied. Paste it into your coding agent or a ticket."); }}>
+        Copy for your agent
       </button>
       {msg && <span role="status" className="text-sm text-zinc-600">{msg}</span>}
     </div>

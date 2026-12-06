@@ -4,12 +4,16 @@ import { ratingOf } from "@/lib/report/format";
 import type { Label } from "@/lib/report/schema";
 import { cn } from "@/lib/utils";
 
-export function Section({ id, title, children, className }: { id: string; title: ReactNode; children: ReactNode; className?: string }) {
+/** A page section. `aside` sits beside the heading (a count, a rating) without becoming part of its name. */
+export function Section({ id, title, aside, children, className }: { id: string; title: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className={cn("scroll-mt-6", className)}>
-      <h2 id={`${id}-h`} className="mb-3 text-lg font-semibold tracking-tight">
-        {title}
-      </h2>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id={`${id}-h`} className="text-lg font-semibold tracking-tight">
+          {title}
+        </h2>
+        {aside}
+      </div>
       {children}
     </section>
   );

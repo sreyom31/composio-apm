@@ -9,11 +9,16 @@ export const FINISH_LINE =
 export const COMPOSIO_AUTH_CONFIGS_URL = "https://dashboard.composio.dev/~/project/auth-configs";
 const COMPOSIO_CTA = "Open Composio auth configs";
 
+/** "go": users can connect today. "own": register your own app. "ask": unconfirmed, ask the provider. "blocked": no OAuth route. */
+export type Verdict = { tone: "go" | "own" | "ask" | "blocked"; title: string; detail: string };
+
 export type Route = {
   /** "key": Composio connects the app with API keys only, so no OAuth app is needed. */
   case: "A" | "A2" | "B" | "key" | "no-oauth" | "unconfirmed";
   pathId: string;
   recommendation: string;
+  /** The same answer for a skimmer: a headline of a few words and one supporting line. */
+  verdict: Verdict;
   assumption?: string;
   firstBlocker?: string;
   /** The one thing to do first. `cta` labels the button when the link isn't the provider's own page. */
@@ -84,6 +89,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     return {
       ...base,
       case: "key",
+      verdict: { tone: "go", title: "Your users can connect today", detail: `About 10 min with an API key each user pastes. No OAuth app to register, no review.` },
       recommendation: `Composio connects ${app} with an API key, not OAuth. Each of your users creates a key in ${app} and pastes it when they connect, so there's no OAuth app to register and no review. The OAuth details below only matter if you connect ${app} some other way.`,
       nextAction: {
         title: `Create ${aOrAn(app)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.`,
@@ -108,6 +114,10 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     return {
       ...base,
       case: "no-oauth",
+      verdict:
+        r.status.launch === "api-keys-only"
+          ? { tone: "blocked", title: `${app} has no OAuth for outside developers`, detail: "Your users connect with API keys instead." }
+          : { tone: "blocked", title: `${app} has no public API for outside developers`, detail: "Contact the provider before you plan around it." },
       recommendation:
         r.status.launch === "api-keys-only"
           ? `${app} doesn't offer OAuth for outside developers. Your users connect with API keys instead.`
@@ -121,6 +131,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
       ...base,
       case: "unconfirmed",
       keyOption,
+      verdict: { tone: "ask", title: `Not confirmed: can outside developers register ${app} OAuth apps?`, detail: "Ask the provider before you plan around it." },
       recommendation: `We couldn't confirm that ${app} lets outside developers register OAuth apps. Ask before you plan around it.`,
       nextAction: {
         title: `Ask ${app}'s developer support: can third-party developers register OAuth apps, which permissions need review, and how long does approval take?`,
@@ -134,6 +145,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
     return {
       ...base,
       case: "A",
+      verdict: { tone: "go", title: "Your users can connect today", detail: `About 10 min on Composio's ${app} app. Nothing to register.${caveat}` },
       recommendation: `You can start today with no OAuth setup. Composio already runs an OAuth app for ${app}. Connect a test user and run one action in about 10 minutes.${caveat}`,
       nextAction: {
         title: `Create ${aOrAn(app)} auth config in Composio using managed auth, connect a test user, and run one action.`,
@@ -154,6 +166,17 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
   return {
     ...base,
     case: r.composio.managed === "yes" ? "A2" : "B",
+    verdict: {
+      tone: "own",
+      title: `You need your own ${app} OAuth app`,
+      detail: partner
+        ? "Public use needs partner approval. Build and test first, and apply to the partner programme early."
+        : r.composio.managed === "yes"
+          ? "Composio's managed app can't do what you need."
+          : r.composio.managed === "unknown"
+            ? "We couldn't reach Composio to check for a managed app."
+            : "",
+    },
     keyOption,
     caution: cautionFor(r, path),
     recommendation: partner
@@ -165,21 +188,26 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
   };
 }
 
-export type CustomerNote = { text: string; claim?: Claim };
+/** A headline for the skimmer; `detail` and the evidence on `claim` are what opens behind it. */
+export type CustomerNote = { title: string; detail?: string; claim?: Claim; /** Where a line with no evidence label comes from. */ tag?: string };
 
 /**
  * What the developer's own users will run into, for the first screen: these can undo a launch plan,
  * so they sit beside the first action instead of inside the steps.
  */
 export function customerNotes(r: ReportVersion, route: Route): CustomerNote[] {
-  const notes: CustomerNote[] = (r.customerNotes ?? []).map((claim) => ({ text: claim.text, claim }));
+  const notes: CustomerNote[] = (r.customerNotes ?? []).map((n) => ({ title: n.title, detail: n.claim.text, claim: n.claim }));
   if (route.case === "A") {
     const consent = r.composio.outgrowReasons?.find((o) => o.relevant && /consent screen/i.test(o.reason));
     if (consent) {
-      notes.push({ text: `On Composio's app, your users approve Composio's app on the consent screen, not one with your name.${consent.note ? ` ${sentence(consent.note)}` : ""}` });
+      notes.push({
+        tag: "Composio",
+        title: "The consent screen shows Composio's app, not yours",
+        detail: `On Composio's app, your users approve Composio's app, not one with your name.${consent.note ? ` ${sentence(consent.note)}` : ""}`,
+      });
     }
   }
-  if (route.launchNote) notes.push({ text: route.launchNote });
+  if (route.launchNote) notes.push({ tag: "Launch", title: "A full public launch needs more than this path", detail: route.launchNote });
   return notes;
 }
 

@@ -36,26 +36,49 @@ describe("steps that happen in Composio", () => {
   });
 });
 
+describe("the answer for a skimmer", () => {
+  test("a managed app: connect today, on Composio's app", () => {
+    expect(chooseRoute(slack).verdict).toEqual({ tone: "go", title: "Your users can connect today", detail: "About 10 min on Composio's Slack app. Nothing to register." });
+  });
+
+  test("no managed app: you need your own, with no mention of Composio's", () => {
+    const v = chooseRoute(xero).verdict;
+    expect(v.tone).toBe("own");
+    expect(v.title).toBe("You need your own Xero OAuth app");
+    expect(v.detail).not.toMatch(/managed/i);
+  });
+
+  test("a provider we couldn't confirm is a question, not an answer", () => {
+    const v = chooseRoute({ ...xero, status: { testing: "unconfirmed", launch: "unconfirmed" } }).verdict;
+    expect(v.tone).toBe("ask");
+    expect(v.title).toContain("Not confirmed");
+  });
+});
+
 describe("customerNotes", () => {
   test("the hand-checked Slack guide leads with what was tested: the agent acts as the person who connected", () => {
     const notes = customerNotes(slack, chooseRoute(slack));
-    expect(notes[0].text).toContain("posts under their name, not as a bot");
+    expect(notes[0].title).toBe("Posts as the person who connected, not as a bot");
+    expect(notes[0].detail).toContain("posts under their name, not as a bot");
     expect(labelOf(notes[0].claim!, slack.sources)).toBe("tested");
-    expect(notes.some((n) => n.text.includes("admin approval"))).toBe(true);
+    expect(notes[1].title).toBe("Your customer's Slack admin may have to approve the app");
+    expect(notes[1].detail).toContain("admin approval");
   });
 
   test("a managed route says whose name is on the consent screen", () => {
     const notes = customerNotes(google, chooseRoute(google));
-    expect(notes.some((n) => n.text.startsWith("On Composio's app, your users approve Composio's app on the consent screen"))).toBe(true);
+    const consent = notes.find((n) => n.title === "The consent screen shows Composio's app, not yours");
+    expect(consent?.detail).toContain("your users approve Composio's app, not one with your name");
   });
 
   test("names what a full public launch adds to the path being shown", () => {
     const pilot = chooseRoute(slack, { audience: "testing", capability: "post", scale: "below" });
-    expect(customerNotes(slack, pilot).some((n) => n.text.includes("Marketplace submission and review"))).toBe(true);
+    const launch = customerNotes(slack, pilot).find((n) => n.title === "A full public launch needs more than this path");
+    expect(launch?.detail).toContain("Marketplace submission and review");
   });
 
   test("an own-app route makes no claim about Composio's consent screen", () => {
-    expect(customerNotes(xero, chooseRoute(xero)).some((n) => n.text.includes("consent screen"))).toBe(false);
+    expect(customerNotes(xero, chooseRoute(xero)).some((n) => n.title.includes("consent screen"))).toBe(false);
   });
 
   test("the model can't write customer notes: they aren't part of a draft", () => {

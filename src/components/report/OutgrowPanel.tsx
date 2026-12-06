@@ -1,5 +1,6 @@
 import { sentence } from "@/lib/report/format";
 import type { ReportVersion } from "@/lib/report/schema";
+import { Disclosure } from "./ui";
 
 /** Why you'd register your own app even though Composio's works: the reasons that apply first. */
 export function OutgrowPanel({ report }: { report: ReportVersion }) {
@@ -14,12 +15,12 @@ export function OutgrowPanel({ report }: { report: ReportVersion }) {
     </li>
   );
   return (
-    <details className="mb-5 rounded-lg border border-zinc-200 bg-white">
-      <summary className="cursor-pointer px-4 py-3 text-sm">
-        <span className="font-medium text-zinc-900">When you&apos;d want your own app</span>
-        <span className="text-zinc-500"> · {relevant.length ? `${relevant.length} of ${reasons.length} reasons likely apply to you` : "none of the usual reasons apply to you"}</span>
-      </summary>
-      <div className="grid gap-3 border-t border-zinc-200 px-4 py-3">
+    <Disclosure
+      id="outgrow"
+      title="When you'd want your own app"
+      hint={relevant.length ? `${relevant.length} of ${reasons.length} reasons likely apply to you` : "none of the usual reasons apply to you"}
+    >
+      <div className="grid gap-3">
         {relevant.length > 0 && (
           <div>
             <p className="mb-1 text-xs font-medium tracking-wide text-emerald-800 uppercase">Applies to you</p>
@@ -33,6 +34,6 @@ export function OutgrowPanel({ report }: { report: ReportVersion }) {
           </div>
         )}
       </div>
-    </details>
+    </Disclosure>
   );
 }

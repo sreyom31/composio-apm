@@ -103,6 +103,9 @@ export const CorrectionSchema = z.object({
 });
 export type Correction = z.infer<typeof CorrectionSchema>;
 
+/** A one-line headline a skimmer can take in, and the full statement with its evidence behind it. */
+export const CustomerNoteSchema = z.object({ title: z.string(), claim: ClaimSchema });
+
 export const UnknownSchema = z.object({
   question: z.string(),
   why: z.string(),
@@ -152,7 +155,7 @@ export const ReportVersionSchema = z.object({
   artifacts: z.array(z.object({ kind: z.string(), title: z.string(), content: z.string() })),
   unknowns: z.array(UnknownSchema),
   /** What the developer's own users will run into. Written by hand on checked guides; shown on the first screen. */
-  customerNotes: z.array(ClaimSchema).optional(),
+  customerNotes: z.array(CustomerNoteSchema).optional(),
   corrections: z.array(CorrectionSchema).optional(),
   sources: z.array(SourceRecordSchema),
   confidence: z.enum(["high", "medium", "low"]),

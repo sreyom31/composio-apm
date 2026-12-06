@@ -4,14 +4,16 @@ import { useMemo, useState, type ReactNode } from "react";
 import { computePaths, pathMatches, splitUnknowns, type Path } from "@/lib/report/derive";
 import { chooseRoute, customerNotes, startsWithoutOwnApp } from "@/lib/report/route";
 import type { ReportVersion, Step } from "@/lib/report/schema";
-import { BlockersPlaybook } from "./BlockersPlaybook";
 import { CorrectionsPanel } from "./CorrectionsPanel";
 import { OpenQuestions, SourcesList } from "./EvidenceSection";
-import { Header, TrustLine } from "./Header";
+import { Header } from "./Header";
 import { OutgrowPanel } from "./OutgrowPanel";
 import { PathDetail } from "./PathDetail";
 import { PathsCompared } from "./PathsCompared";
 import { RegistrationSheet } from "./RegistrationSheet";
+import { Road } from "./Road";
+import { DifficultyPill } from "./ui";
+import { WatchOuts } from "./WatchOuts";
 import { WhereThisSits } from "./WhereThisSits";
 import { YourRoute } from "./YourRoute";
 
@@ -22,13 +24,15 @@ export type ReportViewProps = {
   initialChoices?: Record<string, string>;
   onPathChange?: (pathId: string) => void;
   actions?: (ctx: { path: Path }) => ReactNode;
-  /** Shown between the title and the route (e.g. a pointer to the hand-checked guide). */
+  /** Shown between the title and the answer (e.g. a pointer to the hand-checked guide). */
   notice?: ReactNode;
   goalLine?: ReactNode;
   footer?: ReactNode;
   renderCheckbox?: (step: Step, path: Path) => ReactNode;
   /** `optional` is true while the steps are for an own app the reader doesn't need yet. */
   nextStepId?: (path: Path, optional: boolean) => string | undefined;
+  /** Ids of the steps the reader has ticked. */
+  doneIds?: string[];
   draft?: boolean;
 };
 
@@ -41,7 +45,12 @@ function fixedChoices(path: Path): Record<string, string> {
 
 const FEE_QUESTION = /\b(fee|fees|cost|price|pricing|charge)\b/i;
 
-export function ReportView({ report, pathId, initialChoices, onPathChange, actions, notice, goalLine, footer, renderCheckbox, nextStepId, draft }: ReportViewProps) {
+/**
+ * The guide, built for a skimmer. In reading order: the answer and its one action; the road to launch
+ * for the chosen path; what to watch out for, one line each; the steps as a checklist; then the
+ * reference material, folded. Sentences appear only when the reader opens something.
+ */
+export function ReportView({ report, pathId, initialChoices, onPathChange, actions, notice, goalLine, footer, renderCheckbox, nextStepId, doneIds, draft }: ReportViewProps) {
   const paths = useMemo(() => computePaths(report), [report]);
   const recommended = useMemo(() => chooseRoute(report), [report]);
   const goalPath = paths.find((p) => pathMatches(p, report.defaultChoices));
@@ -80,64 +89,66 @@ export function ReportView({ report, pathId, initialChoices, onPathChange, actio
     }
   };
 
+  const hasCost = path?.requirements.some((r) => r.cost);
+  const cost = hasCost ? "fees may apply" : report.unknowns.some((u) => FEE_QUESTION.test(u.question)) ? "no fees found (one fee question open)" : "no fees found";
+
   return (
-    <article className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-8 sm:px-6">
+    <article className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-5">
         <Header report={report} draft={draft} actions={path && actions?.({ path })} />
         {notice}
-        <YourRoute
-          route={route}
-          // The same path as the page title and the steps below, so one page never shows two estimates.
-          path={path}
-          appName={app}
-          goalLine={goalLine}
-          notes={notes}
-          sources={report.sources}
-          corrections={report.corrections?.length ?? 0}
-          unbacked={unbacked}
-          footer={<TrustLine report={report} draft={draft} />}
-        />
+        <YourRoute route={route} goalLine={goalLine ?? (route.assumption && <p className="mt-2 px-1 text-sm text-zinc-600">{route.assumption}</p>)} />
       </div>
       {path && (
         <>
-          <PathsCompared
-            title={managed ? `Your own ${app} app` : "Your situation"}
-            intro={
-              <>
-                {route.case === "A" && <OutgrowPanel report={report} />}
-                <p className="mb-4 text-sm text-zinc-600">
-                  {managed ? `If you register your own ${app} app, the work depends on your answers below.` : "The work depends on your answers below."}
-                  {report.keyQuestion && <> The one that matters most: {report.keyQuestion}</>}
-                </p>
-              </>
-            }
-            options={report.options}
-            choices={choices}
-            paths={paths}
-            selectedId={path.id}
-            recommendedId={goalPath?.id ?? recommended.pathId}
-            recommendedLabel={managed ? "Matches your goal" : "Recommended"}
-            onChoose={choose}
-            onSelect={select}
-          />
+          <section id="road" aria-labelledby="road-h" className="scroll-mt-6">
+            <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h2 id="road-h" className="text-lg font-semibold tracking-tight">
+                {managed ? `Road to your own ${app} app` : "Road to launch"}
+              </h2>
+              <DifficultyPill path={path} />
+            </div>
+            <div className="grid gap-3">
+              <PathsCompared
+                options={report.options}
+                choices={choices}
+                paths={paths}
+                selectedId={path.id}
+                recommendedId={goalPath?.id ?? recommended.pathId}
+                recommendedLabel={managed ? "Matches your goal" : "Recommended"}
+                onChoose={choose}
+                onSelect={select}
+                moreOpen={Boolean(initialChoices)}
+                keyQuestion={report.keyQuestion}
+              />
+              <Road route={route} path={path} appName={app} cost={cost} />
+            </div>
+          </section>
+          <WatchOuts notes={notes} path={path} sources={report.sources} appName={app} unbacked={unbacked} corrections={report.corrections?.length ?? 0} />
           <PathDetail
             path={path}
+            baseSteps={report.baseSteps}
             sources={report.sources}
-            feeQuestionOpen={report.unknowns.some((u) => FEE_QUESTION.test(u.question))}
             renderCheckbox={renderCheckbox ? (s) => renderCheckbox(s, path) : undefined}
             nextStepId={nextStepId?.(path, managed)}
+            doneIds={doneIds}
             ownApp={managed ? app : undefined}
           />
-          <BlockersPlaybook requirements={path.requirements} sources={report.sources} unbacked={unbacked} />
         </>
       )}
-      <OpenQuestions report={report} />
-      {report.corrections && report.corrections.length > 0 && <CorrectionsPanel corrections={report.corrections} />}
-      <div className="grid gap-2">
-        <WhereThisSits report={report} route={route} />
-        <RegistrationSheet report={report} managed={managed} />
-        <SourcesList report={report} />
-      </div>
+      <section aria-labelledby="more-h">
+        <h2 id="more-h" className="mb-3 text-lg font-semibold tracking-tight">
+          Behind this guide
+        </h2>
+        <div className="grid gap-2">
+          {report.corrections && report.corrections.length > 0 && <CorrectionsPanel corrections={report.corrections} />}
+          <OpenQuestions report={report} />
+          {route.case === "A" && <OutgrowPanel report={report} />}
+          <WhereThisSits report={report} route={route} />
+          <RegistrationSheet report={report} managed={managed} />
+          <SourcesList report={report} />
+        </div>
+      </section>
       {footer && <footer className="border-t border-zinc-200 pt-4 print:hidden">{footer}</footer>}
     </article>
   );

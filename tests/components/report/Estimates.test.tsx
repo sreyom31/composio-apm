@@ -19,29 +19,31 @@ describe("one estimate per page", () => {
     expect(p.waitKnown.max).toBe(84);
     expect(p.waitOpen).toBe(2);
     render(<ReportClient report={slack} />);
-    const card = screen.getByTestId("route-card");
-    expect(card).toHaveTextContent("up to 12 weeks waiting for approval + 2 steps with no set timeline");
-    expect(card).not.toHaveTextContent("approval wait not established");
-    expect(screen.getByText("Waiting on the provider").parentElement).toHaveTextContent("up to 12 weeks + 2 steps with no set timeline");
+    const road = screen.getByTestId("road");
+    expect(road).toHaveTextContent("Waiting on SlackUp to 12 weeks+ 2 steps with no set timeline");
+    const section = document.getElementById("road")!;
+    expect(section).not.toHaveTextContent("approval wait not established");
+    expect(section).not.toHaveTextContent(/\bunknown\b/i);
   });
 
-  test("the top card follows the path the reader picks, like the steps below it", () => {
+  test("the road follows the path the reader picks, like the steps below it", () => {
     render(<ReportClient report={slack} />);
     fireEvent.click(screen.getByRole("button", { name: "Early customers in an unlisted pilot" }));
-    const card = screen.getByTestId("route-card");
-    expect(card).toHaveTextContent("80 min–4.5 hours of your time · 1 step with no set timeline");
-    expect(card).not.toHaveTextContent("5–18 hours");
-    expect(screen.getByText("Your time (our estimate)").parentElement).toHaveTextContent("80 min–4.5 hours");
+    const road = screen.getByTestId("road");
+    expect(road).toHaveTextContent("Your work80 min–4.5 hours8 steps · agent can do 2");
+    expect(road).toHaveTextContent("Waiting on SlackNo set timeline1 step waits on someone else");
+    expect(road).not.toHaveTextContent("5–18 hours");
+    expect(screen.getByTestId("lanes")).toHaveTextContent("0 of 8 done");
   });
 });
 
 describe("the rating and the waits it can't time", () => {
   test("the Marketplace path is rated 'Long review' on its published review, and names the two steps with no timeline", () => {
     render(<ReportClient report={slack} />);
-    const card = screen.getByTestId("route-card");
-    expect(within(card).getByText("Long review")).toHaveAttribute("title", "The provider's review takes two weeks or more.");
+    const road = document.getElementById("road")!;
+    expect(within(road).getAllByText("Long review")[0]).toHaveAttribute("title", "The provider's review takes two weeks or more.");
     expect(screen.queryByText("Unclear")).not.toBeInTheDocument();
-    expect(within(card).getByTestId("untimed-steps")).toHaveTextContent(
+    expect(within(road).getByTestId("untimed-steps")).toHaveTextContent(
       "No set timeline for: Confirm what authorizes your pilot before charging; Recruit pilot workspaces and verify real usage.",
     );
   });
@@ -64,12 +66,19 @@ describe("counts match the lists", () => {
     const { open, unbacked } = splitUnknowns(slack.unknowns);
     expect([open.length, unbacked.length]).toEqual([6, 2]);
     render(<ReportClient report={slack} />);
-    expect(screen.getByRole("link", { name: /6 open questions and 2 statements we couldn't back up/ })).toHaveAttribute("href", "#unknowns");
+    const line = screen.getByTestId("trust-line");
+    expect(within(line).getByRole("link", { name: "6 open questions" })).toHaveAttribute("href", "#unknowns");
+    expect(within(line).getByRole("link", { name: "2 statements we couldn't back up" })).toHaveAttribute("href", "#unknowns");
+    // The folded section says the same two numbers, and the link opens it.
+    const section = document.getElementById("unknowns")!;
+    expect(section.querySelector("summary")).toHaveTextContent("6 open · 2 statements we couldn't back up");
+    fireEvent.click(within(line).getByRole("link", { name: "6 open questions" }));
+    expect(section).toHaveAttribute("open");
   });
 
   test("an estimate says when statements were left out of it", () => {
     render(<ReportClient report={slack} />);
-    expect(screen.getByTestId("estimate-caveat")).toHaveTextContent("2 statements couldn't be confirmed and were left out of this estimate.");
+    expect(screen.getByTestId("estimate-caveat")).toHaveTextContent("2 statements couldn't be confirmed and were left out of the estimate.");
   });
 
   test("with nothing removed there is no caveat, and 'nothing needs approval' is said plainly", () => {
@@ -77,15 +86,14 @@ describe("counts match the lists", () => {
     render(<ReportClient report={clean} />);
     expect(screen.queryByTestId("estimate-caveat")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Only your own workspace" }));
-    expect(within(document.getElementById("blocks")!).getByText("Nothing on this path needs the provider's approval.")).toBeInTheDocument();
+    expect(screen.getByTestId("no-approval")).toHaveTextContent("Nothing on this path needs Slack's approval.");
   });
 
   test("'nothing needs approval' is qualified when the fact-check removed statements", () => {
     render(<ReportClient report={slack} />);
     fireEvent.click(screen.getByRole("button", { name: "Only your own workspace" }));
-    const blocks = document.getElementById("blocks")!;
-    expect(blocks).toHaveTextContent("Nothing we could confirm on this path needs the provider's approval.");
-    expect(blocks).toHaveTextContent("2 statements didn't hold up against their sources");
+    expect(screen.getByTestId("no-approval")).toHaveTextContent("Nothing we could confirm on this path needs Slack's approval.");
+    expect(screen.getByTestId("estimate-caveat")).toBeInTheDocument();
   });
 });
 

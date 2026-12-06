@@ -1,12 +1,16 @@
 import { splitUnknowns } from "@/lib/report/derive";
 import { formatDate } from "@/lib/report/format";
 import type { ReportVersion } from "@/lib/report/schema";
-import { Disclosure, Section } from "./ui";
+import { Disclosure, LabelLegend } from "./ui";
 
 export function OpenQuestions({ report }: { report: ReportVersion }) {
   const { open, unbacked } = splitUnknowns(report.unknowns);
+  const hint =
+    report.unknowns.length === 0
+      ? "none open"
+      : [open.length > 0 && `${open.length} open`, unbacked.length > 0 && `${unbacked.length} ${unbacked.length === 1 ? "statement" : "statements"} we couldn't back up`].filter(Boolean).join(" · ");
   return (
-    <Section id="unknowns" title="What we couldn't establish">
+    <Disclosure id="unknowns" title="What we couldn't establish" hint={hint}>
       {report.unknowns.length === 0 ? (
         <p className="text-sm text-zinc-600">Nothing open: every statement on this page has a source or is labelled Unverified.</p>
       ) : (
@@ -44,7 +48,7 @@ export function OpenQuestions({ report }: { report: ReportVersion }) {
           )}
         </div>
       )}
-    </Section>
+    </Disclosure>
   );
 }
 
@@ -55,6 +59,10 @@ export function SourcesList({ report }: { report: ReportVersion }) {
   ].filter((g) => g.items.length);
   return (
     <Disclosure id="sources" title="Sources" hint={`${report.sources.length} pages read on ${formatDate(report.createdAt)}`}>
+      <div className="mb-4">
+        <p className="mb-1.5 text-sm font-medium">What the labels mean</p>
+        <LabelLegend />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {groups.map((g) => (
           // min-w-0 and wrap-anywhere: an untitled source shows as its URL, which has no spaces to break at.
