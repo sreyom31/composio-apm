@@ -50,12 +50,12 @@ describe("Guide list", () => {
 });
 
 describe("Search form", () => {
-  test("one input and one button; the goal field opens on request", () => {
+  test("one button; the optional goal field is always in view, not behind a toggle", () => {
     render(<SearchForm suggestions={["Gmail", "Slack"]} />);
-    expect(screen.getAllByRole("button", { name: /get the guide/i })).toHaveLength(1);
-    expect(screen.queryByLabelText(/what will your agent do/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /add what your agent will do/i }));
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /get the guide/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/what will your agent do/i)).toBeInTheDocument();
+    expect(screen.queryByText(/add what your agent will do/i)).not.toBeInTheDocument();
   });
 
   test("suggests library apps as you type and says what opens instantly and how long the rest take", () => {

@@ -48,7 +48,7 @@ async function Guides() {
 export default function Home() {
   const suggestions = [...new Set(loadTargets().map((t) => t.name))].sort((a, b) => a.localeCompare(b));
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:gap-6 sm:px-6 sm:py-12">
       <header>
         <p className="text-xs font-medium tracking-wider text-zinc-500 uppercase">OAuth Readiness</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">How long until your users can connect?</h1>
