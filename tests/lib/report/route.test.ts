@@ -94,4 +94,9 @@ describe("chooseRoute", () => {
     expect(chooseRoute(g).case).toBe("A");
     expect(chooseRoute(g).keyOption).toBeUndefined();
   });
+
+  test("uses 'an' before an app name that starts with a vowel", () => {
+    const k: ReportVersion = { ...xero, app: { ...xero.app, name: "OpenAI" }, composio: { ...xero.composio, managed: "no", authSchemes: ["API_KEY"] } };
+    expect(chooseRoute(k).nextAction.title.startsWith("Create an OpenAI auth config")).toBe(true);
+  });
 });

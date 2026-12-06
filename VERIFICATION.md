@@ -2,7 +2,7 @@
 
 How we checked that the guides are right: two real setup attempts, a stress test on apps the agent was never tuned on, and a log of what the agent got wrong and what we changed. Everything here is dated 6 Dec 2026.
 
-**In one paragraph:** following the guides, a developer's own Google and Slack apps both connected through Composio and served a real read call. Both guides had the right overall route and good time estimates. Both also had errors that only doing the setup revealed. Google's were small. Slack's was large: Composio's `slack` toolkit uses a *user* token, so the guide's bot-only manifest doesn't match it. On 10 apps the agent had never been tuned on, 31 launch-critical claims checked against the providers' own pages came out 28 supported, 2 partly right, 1 uncheckable and 0 wrong. The weak spots were judgement, not facts: the agent never offers an API key when that's the simpler route, and two pipeline bugs made official docs look like community posts.
+**In one paragraph:** following the guides, a developer's own Google and Slack apps both connected through Composio and served a real read call. Both guides had the right overall route and good time estimates. Both also had errors that only doing the setup revealed. Google's were small. Slack's was large: Composio's `slack` toolkit uses a *user* token, so the guide's bot-only manifest doesn't match it. On 10 apps the agent had never been tuned on, 31 launch-critical claims checked against the providers' own pages came out 28 supported, 2 partly right, 1 uncheckable and 0 wrong. The weak spots were judgement, not facts: the agent never offered an API key when that's the simpler route, and two pipeline bugs made official docs look like community posts. All three are fixed, and the Gmail and Slack guides on the site carry the corrections from the setup attempts.
 
 ## 1. Manual setup attempts
 
@@ -52,7 +52,16 @@ From five live runs on Linear before the attempts ([docs/notes/runs.md](docs/not
 | A per-customer admin approval made every path "unclear" | Per-customer approvals don't count as launch waits. |
 | "Free" cost claims made paths "hard"; conditions written as instructions were rejected | Costs only for money paid; conditions state the provider's rule. |
 
-From the manual attempts (to apply to the seeded guides): [filled in when the corrections are applied].
+From the manual attempts. The Gmail and Slack guides on the site are hand-checked versions (`data/seeded/`): each correction is listed on the guide under "What we verified and corrected", and the steps we did carry Tested labels.
+
+| Guide | Corrected |
+|---|---|
+| Slack | Steps, manifest and registration sheet now use user scopes, and say the agent acts as the person who connected. Composio's Slackbot toolkit is named for bot behaviour (open question: not tested). "Create and Install". Composio's two Slack toolkits and two managed apps (Standard, Legacy). |
+| Gmail | No "Personal" audience. Client settings can take 5 minutes to a few hours. No unverified-app warning for our tester. The redirect URI Composio really sends. The AI-agent checkbox left unticked for Composio. Added: lifetime 100-tester cap, enable the API before picking scopes, secret shown once, press Enter before saving a tester, granular consent, composio.dev on the consent screen until branding is verified. |
+
+Pipedrive and TikTok stay agent-written: we didn't set them up, so calling them hand-checked would overclaim.
+
+From the stress test: guides now say when Composio connects an app with an API key. Composio's toolkit API lists every auth method; when it supports keys only (OpenAI), Your route leads with "Composio connects OpenAI with an API key, not OAuth"; when it accepts either (SavvyCal, Freshsales, Affinity), the route card adds "Composio also accepts an API key". This is decided by code from Composio's data, not by the model. A live SavvyCal re-run shows the line.
 
 ## 3. Stress test on unfamiliar apps
 
@@ -90,7 +99,7 @@ From the manual attempts (to apply to the seeded guides): [filled in when the co
 1. **Official docs on a shared site were labelled "community".** LinkedIn's Marketing API docs live at learn.microsoft.com/…/linkedin/…, and our check compared domains only. Pages on learn.microsoft.com now count as official when the path names the provider. Test: `isOfficialUrl` › "provider docs hosted under the provider's name on a shared docs site count as official".
 2. **Pages read through a reader mirror were cited by the mirror's URL.** The model sometimes fetches JavaScript-heavy pages through r.jina.ai. The guide then linked to the mirror, and the official check failed on it (Xero's partner guide, three Reddit threads). Sources are now recorded and judged by their original URL. Test: `runResearch` › "a page read through a reader mirror is recorded under its original URL and judged by it".
 
-**Not fixed yet:** offering the API-key route where it exists (a prompt and schema change, listed in the README's limitations). The Outlook timeout came from load: the same app completed alone in 4:26, so batch runs should use a concurrency of 2, which is `pnpm generate`'s default.
+**Fixed since:** the API-key route (see section 2). Guides generated before the fix don't record Composio's auth methods, so they don't show the line until they're re-investigated. **Not fixed:** the Outlook timeout, which came from load: the same app completed alone in 4:26, so batch runs should use a concurrency of 2, which is `pnpm generate`'s default.
 
 ## 4. Cold-reader test
 

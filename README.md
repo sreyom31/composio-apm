@@ -98,7 +98,12 @@ The library lists 100 OAuth apps from Composio's catalogue. The plan to fill and
 
 ## What we learned
 
-_Filled in after the manual Google and Slack attempts and the stress test. See VERIFICATION.md._
+Details in [VERIFICATION.md](VERIFICATION.md).
+
+- **The facts held; judgement slipped.** On 10 apps the agent had never seen, 31 launch-critical claims checked against the providers' pages came out 28 supported, 2 partly right, 1 uncheckable and 0 wrong. The misses were about framing: for OpenAI it described a niche OAuth programme and never said that an API key is the normal route.
+- **Doing the setup finds what reading can't.** Both real attempts connected and served a real call, and both guides had the right route and realistic times. But Slack's biggest error, that Composio's `slack` toolkit acts as the user rather than a bot, only showed up in the authorize URL. So did the redirect URI Composio really sends to Google, which differs from its docs.
+- **Code should decide what data can decide.** Whether Composio runs a managed app, or accepts an API key, comes from Composio's API, never from the model. Every quote is checked word for word by code.
+- **People are needed at a few predictable points:** sign-ins, accepting terms, approving consent and handling secrets. Everything else in our attempts, including the console clicks, was done by a browser agent.
 
 ## Limitations
 
@@ -107,5 +112,5 @@ _Filled in after the manual Google and Slack attempts and the stress test. See V
 - Hands-on minutes are our estimate of the console work for each step; providers don't publish them. Waiting times come from documentation and dated developer posts, never from guesses: a review with no sourced duration shows as "unknown".
 - The Composio check depends on the toolkit slug matching. When it doesn't, the status shows as unknown, with a link to the directory.
 - There are no accounts: progress checkboxes are saved in your browser only.
-- Guides cover OAuth only. When an API key is the simpler route (OpenAI, which Composio connects only with a key; also SavvyCal, Freshsales and Affinity), the guide doesn't say so. Found in the stress test; see VERIFICATION.md.
-- The Slack guide's bot manifest doesn't match Composio's `slack` toolkit, which uses a user token. The manual attempt found this; the generated guide hasn't been corrected yet.
+- The API-key note comes from Composio's toolkit data, so it only appears for apps Composio has a toolkit for. Guides generated before 6 Dec 2026 don't have the data and show it only after they're re-investigated.
+- Only Gmail and Slack are checked by hand. For Slack we tested Composio's `slack` toolkit (acts as the user), not its Slackbot toolkit (posts as a bot).

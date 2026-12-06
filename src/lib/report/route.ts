@@ -41,6 +41,11 @@ function composioAuth(r: ReportVersion): { oauth: boolean; key: boolean } | unde
   return { oauth: schemes.some((s) => /^OAUTH/.test(s)), key: schemes.some((s) => KEY_SCHEMES.has(s)) };
 }
 
+/** "a Gmail", "an OpenAI". */
+function aOrAn(name: string): string {
+  return `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+}
+
 /** Routes where the developer can start without registering an OAuth app. */
 export function startsWithoutOwnApp(route: Route): boolean {
   return route.case === "A" || route.case === "key";
@@ -75,7 +80,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
       ...base,
       case: "key",
       recommendation: `Composio connects ${app} with an API key, not OAuth. Each of your users creates a key in ${app} and pastes it when they connect, so there's no OAuth app to register and no review. The OAuth details below only matter if you connect ${app} some other way.`,
-      nextAction: { title: `Create a ${app} auth config in Composio using API key auth, connect a test user with their own key, and run one action.` },
+      nextAction: { title: `Create ${aOrAn(app)} auth config in Composio using API key auth, connect a test user with their own key, and run one action.` },
     };
   }
   const keyOption =
@@ -121,7 +126,7 @@ export function chooseRoute(r: ReportVersion, choices?: Record<string, string>):
       ...base,
       case: "A",
       recommendation: `You can start today with no OAuth setup. Composio already runs an OAuth app for ${app}. Connect a test user and run one action in about 10 minutes.${caveat}`,
-      nextAction: { title: `Create a ${app} auth config in Composio using managed auth, connect a test user, and run one action.` },
+      nextAction: { title: `Create ${aOrAn(app)} auth config in Composio using managed auth, connect a test user, and run one action.` },
       launchNote,
     };
   }
