@@ -291,7 +291,7 @@
       },
       "lane": "you",
       "humanReason": "You need access to the app credentials and your Composio project.",
-      "url": "https://api.slack.com/apps",
+      "url": "https://dashboard.composio.dev/~/project/auth-configs",
       "whatYoullSee": "Composio has two Slack toolkits: Slack (acts as the user) and Slackbot (posts as a bot). Pick Slack, choose Your Own Credentials, paste the client ID and secret, and cut the scope list (47 by default) to the ones you need. Leave Verification Token empty unless you use triggers.",
       "handsOnMinutes": {
         "min": 5,

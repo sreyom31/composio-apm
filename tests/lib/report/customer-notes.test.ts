@@ -23,6 +23,19 @@ describe("the first action", () => {
   });
 });
 
+describe("steps that happen in Composio", () => {
+  const gmail = ReportVersionSchema.parse(JSON.parse(fs.readFileSync("data/seeded/gmail.json", "utf8")));
+
+  test("saving the provider's credentials links to Composio's auth configs, not back to the provider", () => {
+    for (const [guide, id] of [[slack, "credentials"], [gmail, "auth-config"]] as const) {
+      const steps = [...guide.baseSteps, ...guide.requirements.flatMap((q) => q.steps)];
+      const step = steps.find((x) => x.id === id)!;
+      expect(step.title).toContain("Composio");
+      expect(step.url).toBe(COMPOSIO_AUTH_CONFIGS_URL);
+    }
+  });
+});
+
 describe("customerNotes", () => {
   test("the hand-checked Slack guide leads with what was tested: the agent acts as the person who connected", () => {
     const notes = customerNotes(slack, chooseRoute(slack));

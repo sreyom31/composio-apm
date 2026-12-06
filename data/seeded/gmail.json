@@ -261,6 +261,7 @@
       },
       "lane": "you",
       "humanReason": "You control the Composio workspace and must handle the client credentials privately.",
+      "url": "https://dashboard.composio.dev/~/project/auth-configs",
       "whatYoullSee": "A custom auth config to reference when starting a user connection.",
       "handsOnMinutes": {
         "min": 5,
