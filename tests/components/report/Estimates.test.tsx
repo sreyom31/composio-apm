@@ -88,3 +88,14 @@ describe("counts match the lists", () => {
     expect(blocks).toHaveTextContent("2 statements didn't hold up against their sources");
   });
 });
+
+describe("registration sheet", () => {
+  test("long one-line artifacts wrap and the disclosure can shrink, so opening it never widens the page", () => {
+    render(<ReportClient report={slack} />);
+    const sheet = document.getElementById("sheet")!;
+    expect(sheet.className).toContain("min-w-0");
+    const blocks = sheet.querySelectorAll("pre");
+    expect(blocks.length).toBe(slack.artifacts.length);
+    for (const pre of blocks) expect(pre.className).toContain("whitespace-pre-wrap");
+  });
+});

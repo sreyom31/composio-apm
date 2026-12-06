@@ -36,11 +36,12 @@ export function RegistrationSheet({ report, managed }: { report: ReportVersion; 
     >
       {report.artifacts.map((a) => (
         <div key={a.title} className="mb-4">
-          <div className="mb-1 flex items-center justify-between">
-            <h3 className="text-sm font-medium">{a.title}</h3>
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <h3 className="min-w-0 text-sm font-medium">{a.title}</h3>
             <CopyButton text={a.content} />
           </div>
-          <pre className="max-h-80 overflow-auto rounded-lg bg-zinc-950 p-3 text-xs text-zinc-100">{a.content}</pre>
+          {/* Justifications and demo scripts are one long line of prose: wrap, so nothing is wider than the page. */}
+          <pre className="max-h-80 overflow-auto rounded-lg bg-zinc-950 p-3 text-xs break-words whitespace-pre-wrap text-zinc-100">{a.content}</pre>
         </div>
       ))}
       <p className="mb-2 text-sm text-zinc-600">

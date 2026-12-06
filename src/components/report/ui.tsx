@@ -18,7 +18,8 @@ export function Section({ id, title, children, className }: { id: string; title:
 /** Reference material: closed by default, one line that says what's inside. */
 export function Disclosure({ id, title, hint, children, open }: { id: string; title: string; hint?: string; children: ReactNode; open?: boolean }) {
   return (
-    <details id={id} open={open} className="group scroll-mt-6 rounded-lg border border-zinc-200 bg-white">
+    // min-w-0: as a grid item it must be allowed to shrink, or wide content inside stretches the whole page.
+    <details id={id} open={open} className="group min-w-0 scroll-mt-6 rounded-lg border border-zinc-200 bg-white">
       <summary className="flex cursor-pointer list-none items-baseline gap-2 px-4 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="inline-block w-3 text-zinc-400 transition-transform group-open:rotate-90">
           ›
