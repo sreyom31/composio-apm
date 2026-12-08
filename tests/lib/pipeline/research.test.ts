@@ -146,4 +146,11 @@ describe("isOfficialUrl", () => {
   test("other pages on that shared site do not", () => {
     expect(isOfficialUrl("https://learn.microsoft.com/en-us/azure/active-directory/develop/", linkedin)).toBe(false);
   });
+  const pipedrive = { name: "Pipedrive", slug: "pipedrive", domain: "pipedrive.com", confidence: "high" as const };
+  test("provider docs on a docs platform under the provider's subdomain count as official", () => {
+    expect(isOfficialUrl("https://pipedrive.readme.io/docs/marketplace-oauth-authorization", pipedrive)).toBe(true);
+  });
+  test("another company's subdomain on that docs platform does not", () => {
+    expect(isOfficialUrl("https://hubspot.readme.io/docs/oauth", pipedrive)).toBe(false);
+  });
 });

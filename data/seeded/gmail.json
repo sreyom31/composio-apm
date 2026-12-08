@@ -2,7 +2,7 @@
   "app": {
     "name": "Gmail",
     "slug": "gmail",
-    "domain": "techradar.com",
+    "domain": "google.com",
     "devSite": "https://developers.google.com/workspace/gmail"
   },
   "assumedIntent": "Summarize selected Gmail threads for the user who connected the inbox.",

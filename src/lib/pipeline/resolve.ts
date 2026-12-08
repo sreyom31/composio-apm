@@ -26,17 +26,29 @@ export async function resolveApp(n: NormalizedInput, deps: { search: SearchFn })
     results = [];
   }
   if (!results.length) throw new AppNotFoundError();
-  {
-    const domains = results.map((r) => registrableDomain(new URL(r.url).hostname));
-    const top = domains[0];
-    if (!top) throw new Error("no results");
-    const devHit = results.find((r) => /developer|docs|api/i.test(new URL(r.url).hostname + new URL(r.url).pathname));
-    return {
-      name: n.query,
-      slug: n.slug,
-      domain: top,
-      devSite: devHit?.url,
-      confidence: domains[1] && domains[1] !== top ? "low" : "high",
-    };
-  }
+  const hits = results.map((r) => {
+    const host = new URL(r.url).hostname.toLowerCase();
+    return { url: r.url, host, domain: registrableDomain(host) };
+  });
+  if (!hits[0]?.domain) throw new Error("no results");
+  // The first result is often a review or another company's docs (techradar.com for "Gmail",
+  // microsoft.com for "Affinity CRM"), so rank the provider's own site first, then a developer or
+  // docs host, and only then the first result. Docs platforms (pipedrive.readme.io) are never the domain.
+  const names = new Set([n.slug.split("-")[0], n.slug.replace(/-/g, "")]);
+  const candidates = hits.filter((h) => !DOCS_PLATFORMS.has(h.domain));
+  const own = candidates.find((h) => names.has(h.domain.split(".")[0]));
+  const devHost = candidates.find((h) => /^(developers?|docs|api)\./.test(h.host));
+  const chosen = own ?? devHost ?? candidates[0] ?? hits[0];
+  const isDev = (h: (typeof hits)[number]) => /developer|docs|api/i.test(h.host + new URL(h.url).pathname);
+  const devHit = hits.find((h) => h.domain === chosen.domain && isDev(h)) ?? hits.find((h) => isDev(h) && (h.domain === chosen.domain || DOCS_PLATFORMS.has(h.domain)));
+  return {
+    name: n.query,
+    slug: n.slug,
+    domain: chosen.domain,
+    devSite: devHit?.url,
+    confidence: own ? "high" : "low",
+  };
 }
+
+/** Hosts where many companies publish docs on their own subdomain (pipedrive.readme.io). */
+export const DOCS_PLATFORMS = new Set(["readme.io", "gitbook.io", "readthedocs.io", "mintlify.app"]);

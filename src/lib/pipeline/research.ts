@@ -10,7 +10,7 @@ import type { FetchedPage } from "./fetch-page";
 import { registrableDomain } from "./normalize";
 import { RESEARCH_PROMPT } from "./prompts/research";
 import { SourceRegistry } from "./registry";
-import type { ResolvedApp } from "./resolve";
+import { DOCS_PLATFORMS, type ResolvedApp } from "./resolve";
 
 export type ResearchEvent = { type: "source" | "finding" | "warning" | "stage"; message: string; data?: unknown };
 export type ResearchBudget = { searches: number; fetches: number; ms: number };
@@ -65,6 +65,7 @@ export function isOfficialUrl(url: string, app: ResolvedApp): boolean {
     const brand = appD.split(".")[0];
     const devD = app.devSite ? registrableDomain(new URL(app.devSite).hostname) : "";
     if (SHARED_DOCS_HOSTS.has(u.hostname)) return u.pathname.split("/").includes(brand);
+    if (DOCS_PLATFORMS.has(d)) return u.hostname.split(".")[0] === brand;
     return d === appD || d === devD || d.split(".")[0] === brand;
   } catch {
     return false;
